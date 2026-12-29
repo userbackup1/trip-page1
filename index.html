@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Painel de bordo interativo da expedição de moto Operação Serra 04h — Extremoz → Martins/RN (382 km, 700m de altitude)." />
-  <title>OPERAÇÃO SERRA 04H (v2.5) • Extremoz → Martins/RN</title>
+  <title>OPERAÇÃO SERRA 04H (v2.6 60fps) • Extremoz → Martins/RN</title>
 
   <!-- Google Fonts com fallback seguro offline -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1971,22 +1971,93 @@ body {
   pointer-events: none;
   overflow: hidden;
   background: #0f1216;
+  contain: strict;
 }
 
-/* Cena v2.5: imagem oficial da v2.3 pixel-locked + camadas GPU 60fps */
-.sunset-svg {
+/* Container HTML 16:9 pixel-locked (usa vh/vw para não recalcular no scroll do Android) */
+.scene-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100vw, 177.7778vh);
+  height: max(100vh, 56.25vw);
+  transform: translate3d(-50%, -50%, 0);
+  overflow: hidden;
+  contain: layout style paint;
+}
+
+/* Imagem oficial v2.3 pintada UMA ÚNICA VEZ na VRAM (zero repaint) */
+.scene-base-img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+  object-fit: fill;
+  pointer-events: none;
 }
 
+/* 1. Faixa do céu — recorte retangular nativo gratuito na GPU */
+.scene-sky-band {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 39.5%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Halo solar centrado em (1038/1600 = 64.875%, 336/900 = 37.333%) — livre sem recorte seco */
+.scene-sun-halo {
+  position: absolute;
+  left: 64.875%;
+  top: 37.333%;
+  width: 36%;
+  aspect-ratio: 1;
+  transform: translate3d(-50%, -50%, 0) scale(1);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    rgba(254, 249, 195, 0.50) 0%,
+    rgba(253, 224, 71, 0.26) 28%,
+    rgba(251, 146, 60, 0.10) 56%,
+    rgba(249, 115, 22, 0) 76%
+  );
+  animation: sunHaloBreathe 6.5s ease-in-out infinite;
+}
+
+@keyframes sunHaloBreathe {
+  0%, 100% { opacity: 0.52; transform: translate3d(-50%, -50%, 0) scale(0.94); }
+  50% { opacity: 0.92; transform: translate3d(-50%, -50%, 0) scale(1.08); }
+}
+
+/* Raios solares leves cruzados (sem mask-image / borda dura), girando em 95s */
 .scene-sun-rays {
-  transform-box: view-box;
-  transform-origin: 0px 0px;
-  animation: sunRaysSpin 95s linear infinite;
+  position: absolute;
+  left: 64.875%;
+  top: 94.5%;
+  width: 68%;
+  aspect-ratio: 1;
+  margin-left: -34%;
+  margin-top: -34%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse 6% 48% at 50% 50%, rgba(254, 243, 199, 0.18) 0%, rgba(251, 191, 36, 0.06) 52%, transparent 82%),
+    radial-gradient(ellipse 48% 6% at 50% 50%, rgba(254, 243, 199, 0.16) 0%, rgba(251, 191, 36, 0.05) 52%, transparent 82%);
   will-change: transform;
+  animation: sunRaysSpin 95s linear infinite;
+}
+
+.scene-sun-rays::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  transform: rotate(45deg);
+  background:
+    radial-gradient(ellipse 5% 46% at 50% 50%, rgba(254, 243, 199, 0.15) 0%, rgba(251, 191, 36, 0.04) 50%, transparent 80%),
+    radial-gradient(ellipse 46% 5% at 50% 50%, rgba(254, 243, 199, 0.15) 0%, rgba(251, 191, 36, 0.04) 50%, transparent 80%);
 }
 
 @keyframes sunRaysSpin {
@@ -1994,66 +2065,143 @@ body {
   to { transform: rotate(360deg); }
 }
 
-.scene-sun-halo {
-  transform-box: view-box;
-  transform-origin: 0px 0px;
-  animation: sunHaloBreathe 6.5s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-@keyframes sunHaloBreathe {
-  0%, 100% { transform: scale(0.95); opacity: 0.55; }
-  50% { transform: scale(1.07); opacity: 0.92; }
-}
-
-.layer-clouds-far {
-  animation: scrollClouds 78s linear infinite;
+/* Nuvens suaves (1 único div com repeat-x em background-size: 50% 100%) */
+.scene-clouds {
+  position: absolute;
+  left: 0;
+  top: 14%;
+  width: 200%;
+  height: 68%;
+  background-image:
+    radial-gradient(ellipse 14% 24% at 18% 42%, rgba(253, 230, 138, 0.18) 0%, rgba(253, 186, 116, 0.07) 58%, transparent 100%),
+    radial-gradient(ellipse 16% 20% at 54% 26%, rgba(254, 215, 170, 0.16) 0%, rgba(253, 186, 116, 0.06) 58%, transparent 100%),
+    radial-gradient(ellipse 13% 22% at 84% 58%, rgba(253, 230, 138, 0.15) 0%, rgba(253, 186, 116, 0.05) 58%, transparent 100%);
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
   will-change: transform;
+  animation: stripScrollLeft 68s linear infinite;
 }
 
-.layer-clouds-near {
-  animation: scrollClouds 48s linear infinite;
+/* 2. Névoa suave deslizando pelo vale verde da serra */
+.scene-mist {
+  position: absolute;
+  left: 0;
+  top: 41%;
+  width: 200%;
+  height: 15%;
+  background-image:
+    radial-gradient(ellipse 16% 38% at 24% 48%, rgba(254, 243, 199, 0.16) 0%, rgba(253, 186, 116, 0.06) 55%, transparent 100%),
+    radial-gradient(ellipse 18% 42% at 56% 62%, rgba(254, 243, 199, 0.14) 0%, rgba(253, 186, 116, 0.05) 55%, transparent 100%),
+    radial-gradient(ellipse 14% 34% at 84% 42%, rgba(254, 243, 199, 0.12) 0%, rgba(253, 186, 116, 0.04) 55%, transparent 100%);
+  background-size: 50% 100%;
+  background-repeat: repeat-x;
   will-change: transform;
+  animation: stripScrollLeft 58s linear infinite;
 }
 
-@keyframes scrollClouds {
+@keyframes stripScrollLeft {
   from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-1600px, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
 }
 
-.layer-birds {
-  animation: birdsGlide 42s linear infinite;
+/* 3. Fluxo contínuo na pista — apenas 2 faixas abertas do asfalto (zero overlap nas motos!) */
+.scene-road-band {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  transform: rotate(-8deg);
+  transform-origin: center;
+}
+
+.scene-road-band-left {
+  left: -4%;
+  top: 83.5%;
+  width: 34.5%;
+  height: 12%;
+}
+
+.scene-road-band-right {
+  left: 64%;
+  top: 69.5%;
+  width: 14%;
+  height: 11%;
+}
+
+.scene-road-strip {
+  width: 200%;
+  height: 100%;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 44px,
+      rgba(253, 230, 138, 0.11) 44px,
+      rgba(253, 230, 138, 0.11) 128px,
+      transparent 128px,
+      transparent 220px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0px,
+      transparent 110px,
+      rgba(203, 213, 225, 0.08) 110px,
+      rgba(203, 213, 225, 0.08) 186px,
+      transparent 186px,
+      transparent 260px
+    );
+  background-size: 50% 4px, 50% 3px;
+  background-position: 0 34%, 0 72%;
+  background-repeat: repeat-x;
   will-change: transform;
+  animation: stripScrollLeft 1.45s linear infinite;
 }
 
-@keyframes birdsGlide {
-  from { transform: translate3d(-180px, 0, 0); }
-  to { transform: translate3d(1720px, -28px, 0); }
+/* 4. Brilho giratório nas 4 rodas em perspectiva 3D exata */
+.scene-wheel {
+  position: absolute;
+  aspect-ratio: 1;
+  pointer-events: none;
 }
 
-.layer-valley-mist {
-  animation: valleyMistDrift 65s linear infinite;
-  will-change: transform;
+.scene-wheel-m1r {
+  left: 35.06%;
+  top: 85.11%;
+  width: 3.6%;
+  transform: translate(-50%, -50%) rotate(8deg) scaleX(0.58);
 }
 
-@keyframes valleyMistDrift {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(1600px, 0, 0); }
+.scene-wheel-m1f {
+  left: 44.13%;
+  top: 81.33%;
+  width: 2.8%;
+  transform: translate(-50%, -50%) rotate(7deg) scaleX(0.58);
 }
 
-.layer-road-flow {
-  animation: roadFlow 1.45s linear infinite;
-  will-change: transform;
+.scene-wheel-m2r {
+  left: 53.50%;
+  top: 85.11%;
+  width: 3.6%;
+  transform: translate(-50%, -50%) rotate(8deg) scaleX(0.58);
 }
 
-@keyframes roadFlow {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-320px, 45px, 0); }
+.scene-wheel-m2f {
+  left: 61.13%;
+  top: 81.11%;
+  width: 2.7%;
+  transform: translate(-50%, -50%) rotate(7deg) scaleX(0.56);
 }
 
-/* Rodas centradas em (0,0) dentro do grupo de perspectiva -> rotação exata */
-.wheel-spin-glint {
-  transform-origin: 0px 0px;
+.wheel-glint-ring {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(253, 230, 138, 0.24) 0deg 12deg,
+    transparent 12deg 72deg
+  );
+  -webkit-mask-image: radial-gradient(circle, transparent 32%, #000 44%, #000 72%, transparent 86%);
+  mask-image: radial-gradient(circle, transparent 32%, #000 44%, #000 72%, transparent 86%);
   will-change: transform;
 }
 
@@ -2070,73 +2218,105 @@ body {
   to { transform: rotate(360deg); }
 }
 
-.moto-beam-1 {
-  animation: headlightPulse1 4.2s ease-in-out infinite;
-  will-change: opacity;
+/* 5. Faróis macios, lanternas e reflexos no asfalto (apenas opacity -> 0ms repaint!) */
+.scene-headlight {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 12% 50%,
+    rgba(255, 251, 235, 0.62) 0%,
+    rgba(251, 191, 36, 0.28) 32%,
+    rgba(251, 191, 36, 0.06) 68%,
+    transparent 100%
+  );
 }
 
-.moto-beam-2 {
+.scene-headlight-1 {
+  left: 43.2%;
+  top: 70.0%;
+  width: 10.2%;
+  height: 9.2%;
+  transform: rotate(14deg);
+  animation: headlightPulse1 4.2s ease-in-out infinite;
+}
+
+.scene-headlight-2 {
+  left: 60.2%;
+  top: 69.6%;
+  width: 14.5%;
+  height: 11.2%;
+  transform: rotate(10deg);
   animation: headlightPulse2 3.8s ease-in-out infinite;
-  will-change: opacity;
 }
 
 @keyframes headlightPulse1 {
-  0%, 100% { opacity: 0.58; }
+  0%, 100% { opacity: 0.56; }
   50% { opacity: 0.92; }
 }
 
 @keyframes headlightPulse2 {
-  0%, 100% { opacity: 0.62; }
-  50% { opacity: 0.94; }
+  0%, 100% { opacity: 0.60; }
+  50% { opacity: 0.95; }
 }
 
-.moto-tail-1 {
+.scene-taillight {
+  position: absolute;
+  width: 2.5%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(252, 165, 165, 0.88) 0%,
+    rgba(239, 68, 68, 0.44) 44%,
+    transparent 100%
+  );
+}
+
+.scene-taillight-1 {
+  left: 32.94%;
+  top: 75.33%;
   animation: taillightPulse 3.2s ease-in-out infinite;
-  will-change: opacity;
 }
 
-.moto-tail-2 {
+.scene-taillight-2 {
+  left: 51.63%;
+  top: 75.78%;
   animation: taillightPulse 2.9s ease-in-out infinite;
-  will-change: opacity;
+}
+
+.scene-road-glow {
+  position: absolute;
+  width: 11%;
+  height: 4.5%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(239, 68, 68, 0.30) 0%,
+    rgba(220, 38, 38, 0.10) 58%,
+    transparent 100%
+  );
+}
+
+.scene-road-glow-1 {
+  left: 30.5%;
+  top: 91.3%;
+  animation: taillightPulse 3.2s ease-in-out infinite;
+}
+
+.scene-road-glow-2 {
+  left: 49.5%;
+  top: 91.5%;
+  animation: taillightPulse 2.9s ease-in-out infinite;
 }
 
 @keyframes taillightPulse {
-  0%, 100% { opacity: 0.60; }
+  0%, 100% { opacity: 0.58; }
   50% { opacity: 1; }
 }
 
-.moto-dust circle {
-  animation: dustTrail 1.35s ease-out infinite;
-  will-change: transform, opacity;
-}
-
-.moto-dust circle:nth-child(2) {
-  animation-delay: -0.45s;
-}
-
-.moto-dust circle:nth-child(3) {
-  animation-delay: -0.90s;
-}
-
-.moto-dust-2 circle {
-  animation-delay: -0.25s;
-}
-
-.moto-dust-2 circle:nth-child(2) {
-  animation-delay: -0.70s;
-}
-
-.moto-dust-2 circle:nth-child(3) {
-  animation-delay: -1.10s;
-}
-
-@keyframes dustTrail {
-  0% { transform: translate3d(0, 0, 0) scale(0.75); opacity: 0; }
-  22% { opacity: 0.68; }
-  100% { transform: translate3d(-58px, 8px, 0) scale(1.6); opacity: 0; }
-}
-
-:root[data-theme="light"] .moto-beam {
+:root[data-theme="light"] .scene-headlight {
   opacity: 0.45;
 }
 
@@ -2157,20 +2337,14 @@ body {
   animation: emberRise 14s linear infinite;
 }
 
-.sunset-embers span:nth-child(1)  { left: 6%;  width: 4px; height: 4px; --drift: 28px;  animation-duration: 12s; animation-delay: -2s; }
-.sunset-embers span:nth-child(2)  { left: 13%; width: 3px; height: 3px; --drift: -18px; animation-duration: 16s; animation-delay: -9s; }
-.sunset-embers span:nth-child(3)  { left: 21%; width: 5px; height: 5px; --drift: 36px;  animation-duration: 14s; animation-delay: -5s; }
-.sunset-embers span:nth-child(4)  { left: 28%; width: 3px; height: 3px; --drift: 20px;  animation-duration: 18s; animation-delay: -11s; }
-.sunset-embers span:nth-child(5)  { left: 36%; width: 6px; height: 6px; --drift: -26px; animation-duration: 15s; animation-delay: -4s; }
-.sunset-embers span:nth-child(6)  { left: 43%; width: 4px; height: 4px; --drift: 30px;  animation-duration: 11s; animation-delay: -7s; }
-.sunset-embers span:nth-child(7)  { left: 50%; width: 3px; height: 3px; --drift: -14px; animation-duration: 17s; animation-delay: -1s; }
-.sunset-embers span:nth-child(8)  { left: 58%; width: 5px; height: 5px; --drift: 42px;  animation-duration: 13s; animation-delay: -8s; }
-.sunset-embers span:nth-child(9)  { left: 64%; width: 4px; height: 4px; --drift: -22px; animation-duration: 19s; animation-delay: -6s; }
-.sunset-embers span:nth-child(10) { left: 71%; width: 6px; height: 6px; --drift: 24px;  animation-duration: 12s; animation-delay: -10s; }
-.sunset-embers span:nth-child(11) { left: 78%; width: 3px; height: 3px; --drift: -30px; animation-duration: 16s; animation-delay: -3s; }
-.sunset-embers span:nth-child(12) { left: 85%; width: 5px; height: 5px; --drift: 18px;  animation-duration: 14s; animation-delay: -12s; }
-.sunset-embers span:nth-child(13) { left: 91%; width: 4px; height: 4px; --drift: -24px; animation-duration: 15s; animation-delay: -7.5s; }
-.sunset-embers span:nth-child(14) { left: 96%; width: 3px; height: 3px; --drift: -16px; animation-duration: 18s; animation-delay: -13s; }
+.sunset-embers span:nth-child(1) { left: 8%;  width: 4px; height: 4px; --drift: 26px;  animation-duration: 13s; animation-delay: -2s; }
+.sunset-embers span:nth-child(2) { left: 20%; width: 5px; height: 5px; --drift: -20px; animation-duration: 16s; animation-delay: -8s; }
+.sunset-embers span:nth-child(3) { left: 34%; width: 4px; height: 4px; --drift: 32px;  animation-duration: 14s; animation-delay: -5s; }
+.sunset-embers span:nth-child(4) { left: 48%; width: 5px; height: 5px; --drift: -24px; animation-duration: 17s; animation-delay: -11s; }
+.sunset-embers span:nth-child(5) { left: 60%; width: 4px; height: 4px; --drift: 28px;  animation-duration: 12s; animation-delay: -4s; }
+.sunset-embers span:nth-child(6) { left: 72%; width: 5px; height: 5px; --drift: -18px; animation-duration: 15s; animation-delay: -9s; }
+.sunset-embers span:nth-child(7) { left: 84%; width: 4px; height: 4px; --drift: 22px;  animation-duration: 14s; animation-delay: -6s; }
+.sunset-embers span:nth-child(8) { left: 93%; width: 3px; height: 3px; --drift: -16px; animation-duration: 18s; animation-delay: -12s; }
 
 @keyframes emberRise {
   0% {
@@ -2691,7 +2865,7 @@ body.motion-paused .reveal {
 
 
 /* ============================================================================
-   CAMADA v2.5 — IMAGEM OFICIAL v2.3 ANIMADA 60FPS GPU
+   CAMADA v2.6 — 60FPS REAL HTML GPU (ZERO SVG REPAINT)
    Desktop (>= 640px) permanece 100% idêntico à v2.0/v2.1.
    ============================================================================ */
 
@@ -3119,155 +3293,49 @@ body {
 <body>
 
   <!-- =====================================================================
-       PALCO ANIMADO DE FUNDO v2.5 — IMAGEM OFICIAL v2.3 ANIMADA 60FPS GPU
+       PALCO ANIMADO DE FUNDO v2.6 — IMAGEM v2.3 + CAMADAS 100% HTML GPU (60FPS)
+       Zero <svg>, zero <clipPath>, zero mix-blend-mode, zero <canvas>/rAF.
        ===================================================================== -->
   <div class="sunset-bg-stage" aria-hidden="true">
-    <svg id="bg-sunset-scene" class="sunset-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <!-- Recorte exato do céu (acima das cristas da serra) -->
-        <clipPath id="skyClip">
-          <path d="M 0,280 L 260,242 L 465,248 L 550,312 L 845,308 L 955,342 L 1038,358 L 1155,348 L 1280,305 L 1600,302 L 1600,0 L 0,0 Z" />
-        </clipPath>
+    <div class="scene-frame">
+      <img id="bg-moto-img" class="scene-base-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" decoding="async" />
 
-        <!-- Recorte estrito da pista ABERTA (evita passar linhas sobre pilotos/motos) -->
-        <clipPath id="roadClip">
-          <path d="M 0,716 L 502,650 L 502,812 L 1018,750 L 1018,596 L 1215,560 L 1295,622 L 1125,758 L 895,900 L 0,900 Z" />
-        </clipPath>
+      <!-- Halo solar livre (sem recorte horizontal seco!) -->
+      <div class="scene-sun-halo"></div>
 
-        <radialGradient id="cloudWispGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fde68a" stop-opacity="0.22" />
-          <stop offset="55%" stop-color="#fdba74" stop-opacity="0.10" />
-          <stop offset="100%" stop-color="#fdba74" stop-opacity="0" />
-        </radialGradient>
+      <!-- Faixa do céu (recorte retangular GPU gratuito) -->
+      <div class="scene-sky-band">
+        <div class="scene-sun-rays"></div>
+        <div class="scene-clouds"></div>
+      </div>
 
-        <radialGradient id="headlightSoftGrad" cx="12%" cy="50%" r="88%">
-          <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.52" />
-          <stop offset="36%" stop-color="#fbbf24" stop-opacity="0.22" />
-          <stop offset="72%" stop-color="#fbbf24" stop-opacity="0.05" />
-          <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
-        </radialGradient>
+      <!-- Névoa suave no vale verde da serra -->
+      <div class="scene-mist"></div>
 
-        <radialGradient id="exhaustPuffGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fed7aa" stop-opacity="0.28" />
-          <stop offset="55%" stop-color="#fdba74" stop-opacity="0.12" />
-          <stop offset="100%" stop-color="#fdba74" stop-opacity="0" />
-        </radialGradient>
+      <!-- Fluxo contínuo na pista (apenas trechos abertos do asfalto, sem tocar nas motos) -->
+      <div class="scene-road-band scene-road-band-left">
+        <div class="scene-road-strip"></div>
+      </div>
+      <div class="scene-road-band scene-road-band-right">
+        <div class="scene-road-strip"></div>
+      </div>
 
-        <radialGradient id="sunHaloGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fef9c3" stop-opacity="0.58" />
-          <stop offset="28%" stop-color="#fde047" stop-opacity="0.30" />
-          <stop offset="56%" stop-color="#fb923c" stop-opacity="0.12" />
-          <stop offset="100%" stop-color="#f97316" stop-opacity="0" />
-        </radialGradient>
+      <!-- Brilho giratório nas 4 rodas (perspectiva 3D exata) -->
+      <div class="scene-wheel scene-wheel-m1r"><div class="wheel-glint-ring wheel-spin-1"></div></div>
+      <div class="scene-wheel scene-wheel-m1f"><div class="wheel-glint-ring wheel-spin-1"></div></div>
+      <div class="scene-wheel scene-wheel-m2r"><div class="wheel-glint-ring wheel-spin-2"></div></div>
+      <div class="scene-wheel scene-wheel-m2f"><div class="wheel-glint-ring wheel-spin-2"></div></div>
 
-        <linearGradient id="sunRayGrad" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-820">
-          <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.16" />
-          <stop offset="30%" stop-color="#fde68a" stop-opacity="0.08" />
-          <stop offset="68%" stop-color="#fbbf24" stop-opacity="0.02" />
-          <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
-        </linearGradient>
+      <!-- Faróis macios, lanternas vermelhas e reflexos no asfalto (apenas opacity) -->
+      <div class="scene-headlight scene-headlight-1"></div>
+      <div class="scene-headlight scene-headlight-2"></div>
+      <div class="scene-taillight scene-taillight-1"></div>
+      <div class="scene-taillight scene-taillight-2"></div>
+      <div class="scene-road-glow scene-road-glow-1"></div>
+      <div class="scene-road-glow scene-road-glow-2"></div>
+    </div>
 
-        <radialGradient id="mistPuffGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.16" />
-          <stop offset="55%" stop-color="#fdba74" stop-opacity="0.07" />
-          <stop offset="100%" stop-color="#fdba74" stop-opacity="0" />
-        </radialGradient>
-
-        <linearGradient id="headlightBeamGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#fef3c7" stop-opacity="0.58" />
-          <stop offset="32%" stop-color="#fbbf24" stop-opacity="0.24" />
-          <stop offset="72%" stop-color="#fbbf24" stop-opacity="0.06" />
-          <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
-        </linearGradient>
-
-        <radialGradient id="headlightCoreGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fffbeb" stop-opacity="0.88" />
-          <stop offset="45%" stop-color="#fde047" stop-opacity="0.42" />
-          <stop offset="100%" stop-color="#fbbf24" stop-opacity="0" />
-        </radialGradient>
-
-        <radialGradient id="taillightGlowGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fca5a5" stop-opacity="0.90" />
-          <stop offset="42%" stop-color="#ef4444" stop-opacity="0.46" />
-          <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
-        </radialGradient>
-
-        <radialGradient id="roadRedGlowGrad" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#ef4444" stop-opacity="0.28" />
-          <stop offset="60%" stop-color="#dc2626" stop-opacity="0.10" />
-          <stop offset="100%" stop-color="#dc2626" stop-opacity="0" />
-        </radialGradient>
-      </defs>
-
-      <!-- 1. IMAGEM OFICIAL DA v2.3 (100% ESTÁVEL, SEM BALANÇO DE CÂMERA) -->
-      <image id="bg-moto-img" href="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" x="0" y="0" width="1600" height="900" preserveAspectRatio="none" />
-
-      <!-- 2. CÉU ANIMADO (RECORTADO ACIMA DAS MONTANHAS) -->
-      <g clip-path="url(#skyClip)">
-        <g transform="translate(1038, 336)">
-          <g class="scene-sun-rays"><polygon points="0,0 -44,-920 44,-920" transform="rotate(0)" fill="url(#sunRayGrad)" /><polygon points="0,0 -44,-920 44,-920" transform="rotate(45)" fill="url(#sunRayGrad)" /><polygon points="0,0 -44,-920 44,-920" transform="rotate(90)" fill="url(#sunRayGrad)" /><polygon points="0,0 -44,-920 44,-920" transform="rotate(135)" fill="url(#sunRayGrad)" /><polygon points="0,0 -44,-920 44,-920" transform="rotate(180)" fill="url(#sunRayGrad)" /><polygon points="0,0 -44,-920 44,-920" transform="rotate(225)" fill="url(#sunRayGrad)" /><polygon points="0,0 -44,-920 44,-920" transform="rotate(270)" fill="url(#sunRayGrad)" /><polygon points="0,0 -44,-920 44,-920" transform="rotate(315)" fill="url(#sunRayGrad)" /></g>
-          <circle class="scene-sun-halo" cx="0" cy="0" r="290" fill="url(#sunHaloGrad)" />
-        </g>
-
-        <g class="layer-clouds-far">
-          <g><ellipse cx="260" cy="176" rx="190" ry="18" fill="url(#cloudWispGrad)" /><ellipse cx="780" cy="142" rx="220" ry="16" fill="url(#cloudWispGrad)" /><ellipse cx="1320" cy="184" rx="200" ry="18" fill="url(#cloudWispGrad)" /></g>
-          <g transform="translate(1600, 0)"><ellipse cx="260" cy="176" rx="190" ry="18" fill="url(#cloudWispGrad)" /><ellipse cx="780" cy="142" rx="220" ry="16" fill="url(#cloudWispGrad)" /><ellipse cx="1320" cy="184" rx="200" ry="18" fill="url(#cloudWispGrad)" /></g>
-        </g>
-
-        <g class="layer-clouds-near">
-          <g><ellipse cx="340" cy="218" rx="165" ry="14" fill="url(#cloudWispGrad)" /><ellipse cx="920" cy="208" rx="185" ry="14" fill="url(#cloudWispGrad)" /><ellipse cx="1410" cy="226" rx="150" ry="12" fill="url(#cloudWispGrad)" /></g>
-          <g transform="translate(1600, 0)"><ellipse cx="340" cy="218" rx="165" ry="14" fill="url(#cloudWispGrad)" /><ellipse cx="920" cy="208" rx="185" ry="14" fill="url(#cloudWispGrad)" /><ellipse cx="1410" cy="226" rx="150" ry="12" fill="url(#cloudWispGrad)" /></g>
-        </g>
-
-        <g class="layer-birds" fill="none" stroke="#2d1a26" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" opacity="0.58">
-          <path d="M 0,210 Q 6,203 12,210 Q 18,203 24,210" />
-          <path d="M 38,226 Q 43,220 48,226 Q 53,220 58,226" />
-          <path d="M 19,242 Q 23,237 27,242 Q 31,237 35,242" />
-        </g>
-      </g>
-
-      <!-- 3. NÉVOA VIVA DESLIZANDO NO VALE DA SERRA -->
-      <g class="layer-valley-mist">
-        <g><ellipse cx="420" cy="438" rx="185" ry="26" fill="url(#mistPuffGrad)" /><ellipse cx="785" cy="456" rx="220" ry="30" fill="url(#mistPuffGrad)" /><ellipse cx="1140" cy="422" rx="170" ry="24" fill="url(#mistPuffGrad)" /></g>
-        <g transform="translate(-1600, 0)"><ellipse cx="420" cy="438" rx="185" ry="26" fill="url(#mistPuffGrad)" /><ellipse cx="785" cy="456" rx="220" ry="30" fill="url(#mistPuffGrad)" /><ellipse cx="1140" cy="422" rx="170" ry="24" fill="url(#mistPuffGrad)" /></g>
-      </g>
-
-      <!-- 4. FLUXO CONTÍNUO NA PISTA (RECORTADO NO ASFALTO, ÂNGULO EXATO DA ESTRADA) -->
-      <g clip-path="url(#roadClip)">
-        <g class="layer-road-flow"><g transform="translate(-640.0, 844.6) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g><g transform="translate(-320.0, 799.8) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g><g transform="translate(0.0, 755.0) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g><g transform="translate(320.0, 710.2) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g><g transform="translate(640.0, 665.4) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g><g transform="translate(960.0, 620.6) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g><g transform="translate(1280.0, 575.8) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g><g transform="translate(1600.0, 531.0) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g><g transform="translate(1920.0, 486.2) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g><g transform="translate(2240.0, 441.4) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g><g transform="translate(2560.0, 396.6) rotate(-8)"><rect x="0" y="-12" width="118" height="3.0" rx="1.5" fill="#fde68a" fill-opacity="0.11" /><rect x="145" y="18" width="94" height="2.6" rx="1.3" fill="#cbd5e1" fill-opacity="0.09" /><rect x="64" y="48" width="136" height="3.2" rx="1.6" fill="#fbbf24" fill-opacity="0.10" /><rect x="210" y="-34" width="84" height="2.4" rx="1.2" fill="#e2e8f0" fill-opacity="0.08" /><rect x="35" y="82" width="108" height="3.0" rx="1.5" fill="#f8fafc" fill-opacity="0.08" /><rect x="180" y="114" width="116" height="3.4" rx="1.7" fill="#fde68a" fill-opacity="0.08" /></g></g>
-      </g>
-
-      <!-- 5. BRILHO GIRATÓRIO NAS 4 RODAS (PERSPECTIVA 3D PIXEL-LOCKED) -->
-      <g class="layer-wheels"><g transform="translate(561, 766) rotate(8) scale(0.58, 1)"><g class="wheel-spin-glint wheel-spin-1"><circle cx="0" cy="0" r="25.9" fill="none" stroke="#fde68a" stroke-opacity="0.22" stroke-width="2.2" stroke-dasharray="14 26" stroke-linecap="round" /><g stroke="#e2e8f0" stroke-opacity="0.26" stroke-width="1.8" stroke-linecap="round"><line x1="0" y1="-31.0" x2="0" y2="-20.2" /><line x1="31.0" y1="0" x2="20.2" y2="0" /><line x1="0" y1="31.0" x2="0" y2="20.2" /><line x1="-31.0" y1="0" x2="-20.2" y2="0" /></g><circle cx="0" cy="-20.2" r="1.8" fill="#fef3c7" fill-opacity="0.52" /><circle cx="0" cy="20.2" r="1.5" fill="#fbbf24" fill-opacity="0.34" /></g></g><g transform="translate(706, 732) rotate(7) scale(0.58, 1)"><g class="wheel-spin-glint wheel-spin-1"><circle cx="0" cy="0" r="20.2" fill="none" stroke="#fde68a" stroke-opacity="0.22" stroke-width="2.2" stroke-dasharray="14 26" stroke-linecap="round" /><g stroke="#e2e8f0" stroke-opacity="0.26" stroke-width="1.8" stroke-linecap="round"><line x1="0" y1="-24.1" x2="0" y2="-15.7" /><line x1="24.1" y1="0" x2="15.7" y2="0" /><line x1="0" y1="24.1" x2="0" y2="15.7" /><line x1="-24.1" y1="0" x2="-15.7" y2="0" /></g><circle cx="0" cy="-15.7" r="1.8" fill="#fef3c7" fill-opacity="0.52" /><circle cx="0" cy="15.7" r="1.5" fill="#fbbf24" fill-opacity="0.34" /></g></g><g transform="translate(856, 766) rotate(8) scale(0.58, 1)"><g class="wheel-spin-glint wheel-spin-2"><circle cx="0" cy="0" r="25.9" fill="none" stroke="#fde68a" stroke-opacity="0.22" stroke-width="2.2" stroke-dasharray="14 26" stroke-linecap="round" /><g stroke="#e2e8f0" stroke-opacity="0.26" stroke-width="1.8" stroke-linecap="round"><line x1="0" y1="-31.0" x2="0" y2="-20.2" /><line x1="31.0" y1="0" x2="20.2" y2="0" /><line x1="0" y1="31.0" x2="0" y2="20.2" /><line x1="-31.0" y1="0" x2="-20.2" y2="0" /></g><circle cx="0" cy="-20.2" r="1.8" fill="#fef3c7" fill-opacity="0.52" /><circle cx="0" cy="20.2" r="1.5" fill="#fbbf24" fill-opacity="0.34" /></g></g><g transform="translate(978, 730) rotate(7) scale(0.56, 1)"><g class="wheel-spin-glint wheel-spin-2"><circle cx="0" cy="0" r="19.4" fill="none" stroke="#fde68a" stroke-opacity="0.22" stroke-width="2.2" stroke-dasharray="14 26" stroke-linecap="round" /><g stroke="#e2e8f0" stroke-opacity="0.26" stroke-width="1.8" stroke-linecap="round"><line x1="0" y1="-23.2" x2="0" y2="-15.1" /><line x1="23.2" y1="0" x2="15.1" y2="0" /><line x1="0" y1="23.2" x2="0" y2="15.1" /><line x1="-23.2" y1="0" x2="-15.1" y2="0" /></g><circle cx="0" cy="-15.1" r="1.8" fill="#fef3c7" fill-opacity="0.52" /><circle cx="0" cy="15.1" r="1.5" fill="#fbbf24" fill-opacity="0.34" /></g></g></g>
-
-      <!-- 6. FARÓIS (OVAL SUAVE SEM ARESTAS DURAS), LANTERNAS, REFLEXOS & ESCAPAMENTO -->
-      <g class="layer-lights">
-        <!-- Moto 1 (esquerda): feixe macio contido antes da Moto 2 -->
-        <ellipse class="moto-beam moto-beam-1" cx="766" cy="672" rx="74" ry="26" transform="rotate(14 766 672)" fill="url(#headlightSoftGrad)" />
-        <circle class="moto-lamp-core moto-beam-1" cx="705" cy="654" r="18" fill="url(#headlightCoreGrad)" />
-        <circle class="moto-tail-glow moto-tail-1" cx="527" cy="678" r="20" fill="url(#taillightGlowGrad)" />
-        <ellipse class="moto-tail-glow moto-tail-1" cx="488" cy="822" rx="88" ry="20" transform="rotate(-8 488 822)" fill="url(#roadRedGlowGrad)" />
-
-        <!-- Moto 2 (direita): feixe macio alongando pela curva da serra -->
-        <ellipse class="moto-beam moto-beam-2" cx="1076" cy="672" rx="112" ry="34" transform="rotate(10 1076 672)" fill="url(#headlightSoftGrad)" />
-        <circle class="moto-lamp-core moto-beam-2" cx="977" cy="656" r="19" fill="url(#headlightCoreGrad)" />
-        <circle class="moto-tail-glow moto-tail-2" cx="826" cy="682" r="20" fill="url(#taillightGlowGrad)" />
-        <ellipse class="moto-tail-glow moto-tail-2" cx="792" cy="824" rx="90" ry="20" transform="rotate(-8 792 824)" fill="url(#roadRedGlowGrad)" />
-      </g>
-
-      <!-- Poeira/escapamento quente suave atrás dos pneus traseiros no ângulo da pista -->
-      <g class="moto-dust">
-        <circle cx="520" cy="780" r="10" fill="url(#exhaustPuffGrad)" />
-        <circle cx="508" cy="786" r="13" fill="url(#exhaustPuffGrad)" />
-        <circle cx="526" cy="774" r="9" fill="url(#exhaustPuffGrad)" />
-      </g>
-      <g class="moto-dust moto-dust-2">
-        <circle cx="814" cy="780" r="10" fill="url(#exhaustPuffGrad)" />
-        <circle cx="802" cy="786" r="13" fill="url(#exhaustPuffGrad)" />
-        <circle cx="820" cy="774" r="9" fill="url(#exhaustPuffGrad)" />
-      </g>
-    </svg>
-    <div class="sunset-embers"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+    <div class="sunset-embers"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
     <div class="sunset-bg-vignette"></div>
   </div>
   <div class="peek-hint no-print">Modo Paisagem ativo • Pressione ESC ou clique em “Voltar Painel”</div>
@@ -3285,7 +3353,7 @@ body {
             </svg>
           </div>
           <div style="min-width: 0;">
-            <div class="brand-title"><span id="topbar-title">OPERAÇÃO SERRA 04H</span><span class="v2-badge-pill">v2.5</span></div>
+            <div class="brand-title"><span id="topbar-title">OPERAÇÃO SERRA 04H</span><span class="v2-badge-pill">v2.6</span></div>
             <div id="topbar-sub" class="brand-sub">EXTREMOZ → MARTINS/RN • 382 KM • 700M</div>
           </div>
         </div>
@@ -3759,7 +3827,7 @@ body {
     </section>
 
     <footer class="site-footer">
-      <div><strong>OPERAÇÃO SERRA 04H</strong> • Dados em <code>data/tripConfig-v2.5.js</code> • Versão <code>v2.5-final</code> (v1 original preservada)</div>
+      <div><strong>OPERAÇÃO SERRA 04H</strong> • Dados em <code>data/tripConfig-v2.6.js</code> • Versão <code>v2.6-60fps-final</code> (v1 original preservada)</div>
       <div>Pronto para Netlify Drop, Cloudflare Pages &amp; GitHub Pages • Use <strong>🖨️<span class="mob-hide-label"> PDF</span></strong> para gerar resumo offline.</div>
     </footer>
   </main>
@@ -3843,14 +3911,14 @@ window.__resolveAsset=function(p){return(window.__ASSET_DATA_URLS__&&window.__AS
 
 /**
  * ============================================================================
- * data/tripConfig-v2.5.js — CONFIGURAÇÃO DA VERSÃO v2.5 FINAL (IMAGEM v2.3 ANIMADA 60FPS)
+ * data/tripConfig-v2.6.js — CONFIGURAÇÃO DA VERSÃO v2.6 FINAL (60FPS HTML GPU PURO)
  * ----------------------------------------------------------------------------
  * Cópia independente de data/tripConfig.js — os arquivos originais v1
  * permanecem intactos para comparação ou reversão imediata.
  * ============================================================================
  */window.TRIP_CONFIG = {
   meta: {
-    version: "v2.5-final",
+    version: "v2.6-60fps-final",
     title: "OPERAÇÃO SERRA 04H",
     subtitle: "Extremoz → Martins • 382 km • 700m de altitude",
     routeLabel: "Extremoz/RN → Martins/RN via BR-304 + RN-233/RN-117",
@@ -4699,7 +4767,7 @@ window.__resolveAsset=function(p){return(window.__ASSET_DATA_URLS__&&window.__AS
   }
 
   const resolveAsset = (p) => (window.__resolveAsset ? window.__resolveAsset(p) : p);
-  const STORAGE_KEY = "operacao_serra_04h_state_v2_5";
+  const STORAGE_KEY = "operacao_serra_04h_state_v2_6";
   const LAZY_PLACEHOLDER = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 
   /* ------------------------------
@@ -6069,7 +6137,7 @@ window.__resolveAsset=function(p){return(window.__ASSET_DATA_URLS__&&window.__AS
 
 
   /* ------------------------------
-     MÓDULOS v2.5: TRIBUTO, LAZY-LOAD REAL, SCROLL REVEAL & IMAGEM v2.3 ANIMADA GPU
+     MÓDULOS v2.6: TRIBUTO, LAZY-LOAD REAL, SCROLL REVEAL & FUNDO 60FPS HTML GPU
      ------------------------------ */
   const prefersReduced =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -6240,9 +6308,7 @@ window.__resolveAsset=function(p){return(window.__ASSET_DATA_URLS__&&window.__AS
     }
     const bgImg = $("#bg-moto-img");
     if (bgImg && CFG.visualPrototype) {
-      const url = resolveAsset(CFG.visualPrototype.bgImage);
-      bgImg.setAttribute("href", url);
-      bgImg.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", url);
+      bgImg.src = resolveAsset(CFG.visualPrototype.bgImage);
     }
     if (!motionEnabled) {
       $$(".reveal").forEach((el) => el.classList.add("in-view"));
