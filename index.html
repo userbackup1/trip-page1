@@ -3,1468 +3,535 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OPERAÇÃO SERRA 04H • Expedição Extremoz → Martins</title>
-  <!-- Google Fonts: Space Grotesk (títulos), JetBrains Mono (telemetria), Inter (leitura) -->
+  <meta name="description" content="Painel de bordo interativo da expedição de moto Operação Serra 04h — Extremoz → Martins/RN (382 km, 700m de altitude)." />
+  <title>OPERAÇÃO SERRA 04H • Extremoz → Martins/RN</title>
+
+  <!-- Google Fonts com fallback seguro offline -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
-  <!-- Tailwind CSS CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            display: ['Space Grotesk', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-            sans: ['Inter', 'sans-serif'],
-          }
-        }
-      }
-    }
-  </script>
-  <style>
-    /* =====================================================================
-       VARIÁVEIS DE TEMA: 🌙 MADRUGADA 04H (Padrão) vs ☀️ MANHÃ NA SERRA
-       ===================================================================== */
-    :root[data-theme="dark"] {
-      --bg-main: #0c1012;
-      --bg-card: #141a1e;
-      --bg-card-hover: #1b2329;
-      --bg-elevated: #1c252b;
-      --border-subtle: #253038;
-      --border-strong: #374752;
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --accent-amber: #f59e0b;
-      --accent-amber-soft: rgba(245, 158, 11, 0.14);
-      --accent-emerald: #10b981;
-      --accent-emerald-soft: rgba(16, 185, 129, 0.14);
-      --accent-red: #ef4444;
-      --accent-red-soft: rgba(239, 68, 68, 0.14);
-      --grid-line: rgba(148, 163, 184, 0.08);
-      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
-    }
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
 
-    :root[data-theme="light"] {
-      --bg-main: #f3f5f4;
-      --bg-card: #ffffff;
-      --bg-card-hover: #f8faf9;
-      --bg-elevated: #e8eeec;
-      --border-subtle: #d5dfdc;
-      --border-strong: #9fb3ad;
-      --text-primary: #0f172a;
-      --text-secondary: #334155;
-      --text-muted: #64748b;
-      --accent-amber: #d97706;
-      --accent-amber-soft: rgba(217, 119, 6, 0.12);
-      --accent-emerald: #059669;
-      --accent-emerald-soft: rgba(5, 150, 105, 0.12);
-      --accent-red: #dc2626;
-      --accent-red-soft: rgba(220, 38, 38, 0.12);
-      --grid-line: rgba(15, 23, 42, 0.07);
-      --shadow-card: 0 6px 20px rgba(15, 23, 42, 0.06);
-    }
-
-    html {
-      scroll-behavior: smooth;
-      background-color: var(--bg-main);
-      color: var(--text-primary);
-    }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: var(--bg-main);
-      color: var(--text-primary);
-      background-image:
-        radial-gradient(circle at 15% 0%, var(--accent-amber-soft), transparent 40%),
-        radial-gradient(circle at 85% 10%, var(--accent-emerald-soft), transparent 38%);
-      padding-bottom: 92px;
-      transition: background-color 0.25s ease, color 0.25s ease;
-    }
-
-    .panel-card {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-subtle);
-      box-shadow: var(--shadow-card);
-      transition: border-color 0.2s ease, transform 0.15s ease, background-color 0.2s ease;
-    }
-
-    .panel-card-interactive:hover {
-      background-color: var(--bg-card-hover);
-      border-color: var(--border-strong);
-    }
-
-    .panel-card-selected {
-      border-color: var(--accent-amber) !important;
-      box-shadow: 0 0 0 1px var(--accent-amber), var(--shadow-card);
-    }
-
-    .panel-card-selected-emerald {
-      border-color: var(--accent-emerald) !important;
-      box-shadow: 0 0 0 1px var(--accent-emerald), var(--shadow-card);
-    }
-
-    .highway-shield {
-      border: 2px solid var(--border-strong);
-      background: var(--bg-elevated);
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    .text-sec { color: var(--text-secondary); }
-    .text-mut { color: var(--text-muted); }
-    .bg-elev { background-color: var(--bg-elevated); }
-    .border-sub { border-color: var(--border-subtle); }
-
-    /* Custom Range Sliders */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--border-subtle);
-      outline: none;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 20px;
-      height: 20px;
-      border-radius: 50%;
-      background: var(--accent-amber);
-      cursor: pointer;
-      border: 2px solid var(--bg-card);
-      box-shadow: 0 0 0 2px var(--accent-amber-soft);
-    }
-
-    /* Hide scrollbar on horizontal nav pills */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    /* Elevation SVG node pulse */
-    .waypoint-dot {
-      cursor: pointer;
-      transition: r 0.2s ease, fill 0.2s ease;
-    }
-    .waypoint-dot:hover {
-      r: 8;
-    }
-  </style>
+  <link rel="stylesheet" href="assets/css/styles.css" />
 </head>
-<body class="antialiased selection:bg-amber-500/30">
+<body>
 
   <!-- =====================================================================
-       TOP BAR: MARCA, TEMA & RESET
+       TOPBAR FIXA: MARCA, TEMA, PDF & RESET
        ===================================================================== -->
-  <header class="sticky top-0 z-40 backdrop-blur-md border-b border-sub" style="background-color: color-mix(in srgb, var(--bg-main) 86%, transparent);">
-    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background: var(--accent-amber-soft); border: 1px solid var(--accent-amber);">
-          <!-- Inline SVG Motorcycle / Gauge Icon -->
-          <svg class="w-5 h-5 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
-          </svg>
+  <header class="topbar">
+    <div class="container">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+            </svg>
+          </div>
+          <div style="min-width: 0;">
+            <div id="topbar-title" class="brand-title">OPERAÇÃO SERRA 04H</div>
+            <div id="topbar-sub" class="brand-sub">EXTREMOZ → MARTINS/RN • 382 KM • 700M</div>
+          </div>
         </div>
-        <div class="truncate">
-          <div id="topbar-title" class="font-display font-bold text-sm sm:text-base tracking-wide truncate">OPERAÇÃO SERRA 04H</div>
-          <div class="font-mono text-[11px] text-sec truncate">EXTREMOZ ➔ MARTINS • RN</div>
+
+        <div class="topbar-actions">
+          <button id="btn-theme-toggle" type="button" class="btn btn-sm" title="Alternar tema Madrugada na BR / Manhã na Serra">
+            <span id="theme-icon">🌙</span>
+            <span id="theme-label">Madrugada 04h</span>
+          </button>
+          <button id="btn-print" type="button" class="btn btn-sm no-print" title="Imprimir ou salvar resumo em PDF">
+            🖨️ PDF
+          </button>
+          <button id="btn-reset" type="button" class="btn btn-sm no-print" title="Restaurar seleções padrão">
+            ↺ Reset
+          </button>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <button id="btn-theme-toggle" type="button" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border border-sub bg-elev hover:opacity-90 transition flex items-center gap-1.5 cursor-pointer">
-          <span id="theme-icon">🌙</span>
-          <span id="theme-label" class="hidden sm:inline">Madrugada BR</span>
-        </button>
-        <button id="btn-reset" type="button" title="Resetar escolhas salvas" class="px-2.5 py-2 rounded-xl text-xs font-mono border border-sub bg-elev text-sec hover:text-amber-500 transition cursor-pointer">
-          ↺ Reset
-        </button>
-      </div>
+      <nav class="nav-strip no-print" aria-label="Navegação das seções">
+        <a href="#sec-alertas" class="nav-pill">🚨 Alertas</a>
+        <a href="#sec-rota" class="nav-pill">🛣️ Rota &amp; Paradas</a>
+        <a href="#sec-visitas" class="nav-pill">⛰️ Visitas em Martins</a>
+        <a href="#sec-comer" class="nav-pill">🍽️ Onde Comer</a>
+        <a href="#sec-hospedagem" class="nav-pill nav-pill--pending">🏡 Hospedagem (Pendente)</a>
+        <a href="#sec-cronograma" class="nav-pill">⏱️ Cronograma 24h</a>
+        <a href="#sec-rateio" class="nav-pill">💸 Rateio &amp; WhatsApp</a>
+        <a href="#sec-checklist" class="nav-pill">✅ Checklist</a>
+      </nav>
     </div>
-
-    <!-- Navigation Pills -->
-    <nav class="max-w-6xl mx-auto px-4 pb-2.5 flex items-center gap-2 overflow-x-auto no-scrollbar">
-      <a href="#sec-rota" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-elev border border-sub hover:border-amber-500 transition">🛣️ Rota & Paradas</a>
-      <a href="#sec-visitas" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-elev border border-sub hover:border-amber-500 transition">⛰️ Visitas em Martins</a>
-      <a href="#sec-comer" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-elev border border-sub hover:border-amber-500 transition">🍽️ Onde Comer</a>
-      <a href="#sec-hospedagem" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-elev border border-amber-500/50 text-amber-500 hover:border-amber-500 transition">🏡 Hospedagem (Pendente)</a>
-      <a href="#sec-cronograma" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-elev border border-sub hover:border-amber-500 transition">⏱️ Cronograma 24h</a>
-      <a href="#sec-rateio" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-elev border border-sub hover:border-amber-500 transition">💸 Rateio & WhatsApp</a>
-      <a href="#sec-checklist" class="nav-pill shrink-0 px-3 py-1.5 rounded-full text-xs font-medium bg-elev border border-sub hover:border-amber-500 transition">✅ Checklist</a>
-    </nav>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 pt-6 space-y-10">
+  <main class="container main-stack">
 
     <!-- =====================================================================
-         HERO: PAINEL DE BORDO, TRIPULAÇÃO, COMBOIO & TELEMETRIA
+         HERO PANORÂMICO — VISTA DE MARTINS/RN
          ===================================================================== -->
-    <section class="panel-card rounded-3xl p-5 sm:p-8 relative overflow-hidden">
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-        <div class="space-y-3 max-w-2xl">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="highway-shield px-2.5 py-1 rounded-lg text-xs font-bold tracking-wider">BR-304</span>
-            <span class="highway-shield px-2.5 py-1 rounded-lg text-xs font-bold tracking-wider">RN-117</span>
-            <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold text-emerald-500" style="background: var(--accent-emerald-soft);">▲ 700m ALTITUDE</span>
-            <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold text-amber-500" style="background: var(--accent-amber-soft);">● PAINEL INTERATIVO</span>
+    <section class="hero" aria-label="Cabeçalho da expedição">
+      <img id="hero-img" src="assets/img/hero/hero-martins-vista.jpg" alt="Vista panorâmica da Serra de Martins, Rio Grande do Norte" class="hero-bg" />
+      <div class="hero-scrim" aria-hidden="true"></div>
+
+      <button id="btn-hero-lightbox" type="button" class="btn btn-sm btn-glass hero-expand-btn no-print" title="Ampliar foto panorâmica">
+        ⤢ Ampliar vista
+      </button>
+
+      <div class="hero-content">
+        <div class="hero-top-grid">
+          <div>
+            <div class="hero-badges">
+              <span class="badge-shield">BR-304</span>
+              <span class="badge-shield">RN-233</span>
+              <span class="badge-shield">RN-117</span>
+              <span class="badge badge-overlay-emerald">▲ 700m ALTITUDE</span>
+              <span class="badge badge-overlay-amber">● HOSPEDAGEM PENDENTE</span>
+            </div>
+
+            <h1 id="hero-title" class="hero-title">OPERAÇÃO SERRA 04H</h1>
+            <p id="hero-subtitle" class="hero-subtitle">Extremoz → Martins • 382 km • 700m de altitude</p>
+
+            <div class="hero-meta-grid">
+              <div class="hero-meta-box">
+                <div class="hero-meta-label">Tripulação (4 pessoas)</div>
+                <div id="hero-crew" class="chip-row"></div>
+              </div>
+              <div class="hero-meta-box">
+                <div class="hero-meta-label">Comboio (2 motos garupadas • 80–90 km/h)</div>
+                <div id="hero-fleet" class="chip-row"></div>
+              </div>
+            </div>
           </div>
 
-          <h1 id="hero-title" class="font-display text-3xl sm:text-5xl font-bold tracking-tight">OPERAÇÃO SERRA 04H</h1>
-          <p id="hero-subtitle" class="text-sec text-sm sm:text-base">Expedição Martins • 700m de Altitude • 24h na Serra</p>
-
-          <!-- Crew & Fleet Strip -->
-          <div class="pt-2 flex flex-col sm:flex-row gap-3">
-            <div class="flex-1 rounded-2xl p-3 bg-elev border border-sub">
-              <div class="font-mono text-[10px] uppercase tracking-widest text-mut mb-1.5">Tripulação (4 Pessoas)</div>
-              <div id="hero-crew" class="flex flex-wrap gap-1.5"></div>
-            </div>
-            <div class="flex-1 rounded-2xl p-3 bg-elev border border-sub">
-              <div class="font-mono text-[10px] uppercase tracking-widest text-mut mb-1.5">Comboio (2 Motos Garupadas)</div>
-              <div id="hero-fleet" class="flex flex-wrap gap-1.5"></div>
-            </div>
+          <div class="hero-cta-col no-print">
+            <a id="btn-maps-route" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-amber">
+              🗺️ Abrir Rota no Google Maps
+            </a>
+            <a href="#sec-hospedagem" class="btn btn-glass">
+              🏡 Escolher Hospedagem
+            </a>
+            <a href="#sec-rateio" class="btn btn-emerald">
+              💬 Rateio &amp; Votar no WhatsApp
+            </a>
           </div>
         </div>
 
-        <div class="flex flex-col gap-3 shrink-0 lg:w-64">
-          <a id="btn-maps-route" href="#" target="_blank" rel="noopener noreferrer"
-             class="w-full py-3.5 px-4 rounded-2xl font-semibold text-sm text-slate-950 bg-amber-500 hover:bg-amber-400 transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
-            </svg>
-            Abrir Rota no Google Maps
-          </a>
-          <a href="#sec-rateio" class="w-full py-3 px-4 rounded-2xl font-medium text-sm border border-sub bg-elev hover:border-emerald-500 transition flex items-center justify-center gap-2">
-            <span>💬</span> Montar & Votar no WhatsApp
-          </a>
-        </div>
+        <div id="hero-telemetry" class="hero-telemetry"></div>
       </div>
+    </section>
 
-      <!-- Telemetry KPI Strip -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-6 pt-6 border-t border-sub">
-        <div class="rounded-2xl p-3.5 bg-elev border border-sub">
-          <div class="font-mono text-[11px] text-mut uppercase">Distância / Trecho</div>
-          <div class="font-mono text-xl sm:text-2xl font-bold mt-1 text-amber-500">382 km</div>
-          <div class="text-xs text-sec mt-0.5">~800 km totais por moto</div>
-        </div>
-        <div class="rounded-2xl p-3.5 bg-elev border border-sub">
-          <div class="font-mono text-[11px] text-mut uppercase">Tempo Real (150/160cc)</div>
-          <div class="font-mono text-xl sm:text-2xl font-bold mt-1">6h15–6h50</div>
-          <div class="text-xs text-sec mt-0.5">Cruzeiro 80–90 km/h + paradas</div>
-        </div>
-        <div class="rounded-2xl p-3.5 bg-elev border border-sub">
-          <div class="font-mono text-[11px] text-mut uppercase">Janela de Saída</div>
-          <div class="font-mono text-xl sm:text-2xl font-bold mt-1 text-emerald-500">04:00 / 04:00</div>
-          <div class="text-xs text-sec mt-0.5">Ida Dia 1 • Volta Dia 2</div>
-        </div>
-        <div class="rounded-2xl p-3.5 bg-elev border border-sub">
-          <div class="font-mono text-[11px] text-mut uppercase">Clima & Altitude</div>
-          <div class="font-mono text-xl sm:text-2xl font-bold mt-1">~700 m</div>
-          <div class="text-xs text-sec mt-0.5">Sereno e vento frio às 04h</div>
+    <!-- =====================================================================
+         ALERTAS OPERACIONAIS CRÍTICOS
+         ===================================================================== -->
+    <section id="sec-alertas" class="section" aria-labelledby="title-alertas">
+      <div>
+        <div class="section-kicker" style="color: var(--accent-red);">Prioridade Máxima • Segurança &amp; Logística</div>
+        <h2 id="title-alertas" class="section-title">Alertas Operacionais Críticos</h2>
+      </div>
+      <div id="alerts-grid" class="alerts-grid"></div>
+    </section>
+
+    <!-- =====================================================================
+         BARRA RÁPIDA DE SIMULAÇÃO GLOBAL
+         ===================================================================== -->
+    <section class="quick-bar no-print" aria-label="Controles rápidos do painel">
+      <div class="quick-bar-group">
+        <span class="quick-bar-label">📅 Dia da viagem:</span>
+        <div id="quick-weekday-selector" class="segmented"></div>
+      </div>
+      <div class="quick-bar-group">
+        <span class="quick-bar-label">⛰️ Modo da tarde:</span>
+        <div class="segmented">
+          <button type="button" class="seg-btn" data-mode-trigger="leve">☕ Modo Leve</button>
+          <button type="button" class="seg-btn" data-mode-trigger="aventura">🪨 Modo Aventura</button>
         </div>
       </div>
     </section>
 
     <!-- =====================================================================
-         SEÇÃO 1: PERFIL DE ROTA, ALTIMETRIA & PARADAS NA BR-304
+         SEÇÃO 01 — ROTA, ALTIMETRIA & PARADAS NA ESTRADA
          ===================================================================== -->
-    <section id="sec-rota" class="scroll-mt-32 space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+    <section id="sec-rota" class="section" aria-labelledby="title-rota">
+      <div class="section-header">
         <div>
-          <div class="font-mono text-xs text-amber-500 uppercase tracking-widest">01 • Telemetria & Apoio na Estrada</div>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold">Rota, Altimetria & Paradas na BR-304</h2>
-        </div>
-        <p class="text-xs sm:text-sm text-sec">Clique nos pontos do gráfico ou escolha 1 parada preferida por bloco.</p>
-      </div>
-
-      <!-- Interactive SVG Elevation Chart -->
-      <div class="panel-card rounded-3xl p-4 sm:p-6">
-        <div class="flex items-center justify-between mb-3">
-          <span class="font-mono text-xs text-sec">PERFIL DE ELEVAÇÃO (EXTREMOZ ➔ MARTINS)</span>
-          <span id="elevation-active-label" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-elev text-amber-500">Clique em Lajes, Assú ou Umarizal</span>
-        </div>
-        <div class="w-full overflow-x-auto">
-          <svg id="elevation-svg" viewBox="0 0 820 210" class="w-full min-w-[560px] h-auto select-none" role="img" aria-label="Gráfico de altimetria de Extremoz a Martins">
-            <defs>
-              <linearGradient id="elevGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#10b981" stop-opacity="0.45" />
-                <stop offset="100%" stop-color="#10b981" stop-opacity="0.02" />
-              </linearGradient>
-            </defs>
-            <!-- Horizontal grid lines -->
-            <line x1="40" y1="30" x2="780" y2="30" stroke="var(--grid-line)" stroke-dasharray="4 4" />
-            <line x1="40" y1="85" x2="780" y2="85" stroke="var(--grid-line)" stroke-dasharray="4 4" />
-            <line x1="40" y1="140" x2="780" y2="140" stroke="var(--grid-line)" stroke-dasharray="4 4" />
-            <line x1="40" y1="168" x2="780" y2="168" stroke="var(--border-subtle)" />
-
-            <!-- Y-axis labels -->
-            <text x="8" y="34" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">700m</text>
-            <text x="8" y="89" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">350m</text>
-            <text x="8" y="144" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">100m</text>
-
-            <!-- Area & Line Path -->
-            <!-- Extremoz (55,158) -> Lajes (235,128) -> Assú (390,160) -> Umarizal (575,142) -> Subida (670,115) -> Martins (765,32) -->
-            <path d="M55,158 L235,128 L390,160 L575,142 L670,115 L765,32 L765,168 L55,168 Z" fill="url(#elevGrad)" />
-            <path d="M55,158 L235,128 L390,160 L575,142 L670,115 L765,32" fill="none" stroke="#10b981" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-
-            <!-- Waypoint Nodes -->
-            <g class="waypoint-group" data-block="none">
-              <circle cx="55" cy="158" r="6" fill="#f59e0b" stroke="var(--bg-card)" stroke-width="2" />
-              <text x="55" y="186" text-anchor="middle" fill="var(--text-primary)" font-family="Space Grotesk" font-size="11" font-weight="700">Extremoz</text>
-              <text x="55" y="200" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">km 0 • 40m</text>
-            </g>
-
-            <g class="waypoint-group cursor-pointer" data-block="lajes">
-              <circle cx="235" cy="128" r="7" fill="#f59e0b" stroke="var(--bg-card)" stroke-width="2" class="waypoint-dot" />
-              <text x="235" y="114" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="10" font-weight="700">BLOCO 1</text>
-              <text x="235" y="186" text-anchor="middle" fill="var(--text-primary)" font-family="Space Grotesk" font-size="11" font-weight="700">Lajes</text>
-              <text x="235" y="200" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">km 103 • 200m</text>
-            </g>
-
-            <g class="waypoint-group cursor-pointer" data-block="assu">
-              <circle cx="390" cy="160" r="7" fill="#f59e0b" stroke="var(--bg-card)" stroke-width="2" class="waypoint-dot" />
-              <text x="390" y="146" text-anchor="middle" fill="#f59e0b" font-family="JetBrains Mono" font-size="10" font-weight="700">BLOCO 2</text>
-              <text x="390" y="186" text-anchor="middle" fill="var(--text-primary)" font-family="Space Grotesk" font-size="11" font-weight="700">Assú</text>
-              <text x="390" y="200" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">km 184 • 30m</text>
-            </g>
-
-            <g class="waypoint-group cursor-pointer" data-block="umarizal">
-              <circle cx="575" cy="142" r="7" fill="#ef4444" stroke="var(--bg-card)" stroke-width="2" class="waypoint-dot" />
-              <text x="575" y="128" text-anchor="middle" fill="#ef4444" font-family="JetBrains Mono" font-size="10" font-weight="700">BLOCO 3</text>
-              <text x="575" y="186" text-anchor="middle" fill="var(--text-primary)" font-family="Space Grotesk" font-size="11" font-weight="700">Umarizal</text>
-              <text x="575" y="200" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">km 280 • 120m</text>
-            </g>
-
-            <g class="waypoint-group" data-block="none">
-              <circle cx="765" cy="32" r="7" fill="#10b981" stroke="var(--bg-card)" stroke-width="2" />
-              <text x="752" y="20" text-anchor="end" fill="#10b981" font-family="JetBrains Mono" font-size="10" font-weight="700">▲ SERRA 700m</text>
-              <text x="765" y="186" text-anchor="middle" fill="var(--text-primary)" font-family="Space Grotesk" font-size="11" font-weight="700">Martins</text>
-              <text x="765" y="200" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono" font-size="10">km 382</text>
-            </g>
-          </svg>
-        </div>
-      </div>
-
-      <!-- Critical Operational Alert -->
-      <div class="rounded-2xl p-4 sm:p-5 border flex items-start gap-3.5" style="background: var(--accent-red-soft); border-color: var(--accent-red);">
-        <div class="text-xl shrink-0 mt-0.5">🚨</div>
-        <div class="space-y-1 text-sm">
-          <div class="font-display font-bold text-red-500 uppercase tracking-wide">Alerta Crítico da Volta às 04:00 (Combustível + Descida da Serra)</div>
-          <p class="text-sec leading-relaxed">
-            Os postos de <strong>Umarizal só abrem às 05:00</strong>. Por isso, é <strong>obrigatório encher o tanque da Fazer 150 e da DK 160 às 18h30 do Dia 1 em Martins</strong> para descer a serra às 04:00 com autonomia folgada até os postos 24h de Assú ou Lajes. Na descida, usem <strong>freio motor (2ª/3ª marcha)</strong>, jaqueta corta-vento, luvas e <strong>viseira cristal</strong>.
+          <div class="section-kicker">01 • Telemetria &amp; Apoio Rodoviário</div>
+          <h2 id="title-rota" class="section-title">Mapa Linear, Altimetria &amp; Paradas</h2>
+          <p class="section-desc">
+            Extremoz/RN → Martins/RN via BR-304 + RN-233/RN-117. Clique em qualquer ponto da linha quilométrica para inspecionar e pular direto para o bloco de paradas.
           </p>
         </div>
-      </div>
-
-      <!-- 3 Selectable Stop Blocks -->
-      <div id="stops-container" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- =====================================================================
-         SEÇÃO 2: VISITAS & ROTEIRO EM MARTINS
-         ===================================================================== -->
-    <section id="sec-visitas" class="scroll-mt-32 space-y-5">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div class="font-mono text-xs text-emerald-500 uppercase tracking-widest">02 • Exploração na Serra</div>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold">Visitas & Roteiro em Martins</h2>
-          <p class="text-xs sm:text-sm text-sec mt-1">Marque os locais que querem visitar. Tudo atualiza o cronograma e o resumo do WhatsApp.</p>
-        </div>
-
-        <!-- Afternoon Mode Toggle -->
-        <div class="inline-flex p-1 rounded-2xl bg-elev border border-sub self-start">
-          <button id="mode-leve" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
-            ☕ Modo Leve (Centro + Mirantes)
-          </button>
-          <button id="mode-aventura" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer">
-            🪨 Modo Aventura (+ Casa de Pedra)
-          </button>
+        <div class="segmented no-print" aria-label="Direção da rota">
+          <button type="button" class="seg-btn active" data-dir-btn="ida">↗ Ida (04:00 Extremoz)</button>
+          <button type="button" class="seg-btn" data-dir-btn="volta">↙ Volta (04:00 Martins)</button>
         </div>
       </div>
 
-      <div id="aventura-alert" class="hidden rounded-2xl p-3.5 border text-xs sm:text-sm flex items-center gap-3" style="background: var(--accent-amber-soft); border-color: var(--accent-amber);">
-        <span class="text-lg">⚠️</span>
-        <span><strong>Modo Aventura ativo:</strong> A Casa de Pedra exige <strong>~12 km de estrada de terra</strong> (com garupa) + escadas, consumindo cerca de <strong>2h30</strong> da tarde.</span>
-      </div>
-
-      <div id="attractions-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </section>
-
-    <!-- =====================================================================
-         SEÇÃO 3: ONDE COMER EM MARTINS (COM FILTRO DE DIA DA SEMANA)
-         ===================================================================== -->
-    <section id="sec-comer" class="scroll-mt-32 space-y-5">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <div class="font-mono text-xs text-amber-500 uppercase tracking-widest">03 • Gastronomia Serrana</div>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold">Onde Comer em Martins</h2>
-          <p class="text-xs sm:text-sm text-sec mt-1">Simule o dia da semana para ver o que abre e escolha 1 opção de Almoço e 1 de Jantar.</p>
+      <div class="panel">
+        <div class="elev-head">
+          <span class="font-mono" style="font-size: 0.74rem; color: var(--text-secondary);" id="elev-heading">PERFIL DE ALTIMETRIA — IDA (EXTREMOZ → MARTINS • 382 KM)</span>
+          <span id="elev-status-badge" class="badge badge-amber">Clique em um ponto</span>
         </div>
-
-        <!-- Weekday Selector -->
-        <div id="weekday-selector" class="flex flex-wrap gap-1.5"></div>
+        <div class="elev-svg-wrap">
+          <svg id="elevation-svg" class="elev-svg" viewBox="0 0 860 220" role="img" aria-label="Gráfico de altimetria entre Extremoz e Martins"></svg>
+        </div>
+        <div id="linear-strip" class="linear-strip"></div>
+        <div id="wp-detail-box" class="wp-detail-box"></div>
       </div>
 
-      <div id="weekday-banner" class="rounded-2xl p-3.5 border text-xs sm:text-sm flex items-center gap-2.5"></div>
-
-      <div id="restaurants-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="stops-blocks-container" style="display: flex; flex-direction: column; gap: 28px;"></div>
     </section>
 
     <!-- =====================================================================
-         SEÇÃO 4: HOSPEDAGENS EM MARTINS (STATUS: PENDENTE)
+         SEÇÃO 02 — VISITAS EM MARTINS
          ===================================================================== -->
-    <section id="sec-hospedagem" class="scroll-mt-32 space-y-5">
-      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <section id="sec-visitas" class="section" aria-labelledby="title-visitas">
+      <div class="section-header">
         <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span class="font-mono text-xs text-amber-500 uppercase tracking-widest">04 • Pernoite na Serra</span>
-            <span class="px-2 py-0.5 rounded-full font-mono text-[11px] font-bold text-amber-500 border border-amber-500/40" style="background: var(--accent-amber-soft);">PENDENTE DE ESCOLHA</span>
+          <div class="section-kicker emerald">02 • Atrações &amp; Mirantes</div>
+          <h2 id="title-visitas" class="section-title">O Que Visitar em Martins</h2>
+          <p class="section-desc">
+            Marque as visitas desejadas ou alterne entre o <strong>Modo Leve</strong> e o <strong>Modo Aventura</strong>. Clique nas fotos para ampliar.
+          </p>
+        </div>
+        <div class="segmented no-print">
+          <button type="button" class="seg-btn" data-mode-trigger="leve">☕ Modo Leve (Centro + Mirantes)</button>
+          <button type="button" class="seg-btn" data-mode-trigger="aventura">🪨 Modo Aventura (+ Casa de Pedra)</button>
+        </div>
+      </div>
+
+      <div id="aventura-alert" class="banner-strip amber" style="display: none;">
+        <span>⚠️</span>
+        <div>
+          <strong>Modo Aventura ativo (Casa de Pedra):</strong> Atenção para 150cc/160cc garupadas — são cerca de <strong>12 km de estrada de terra + escadas</strong> (~2h a 2h30 no total). Vai bem devagar na cascalho e evite voltar no escuro!
+        </div>
+      </div>
+
+      <div id="attractions-grid" class="cards-grid"></div>
+    </section>
+
+    <!-- =====================================================================
+         SEÇÃO 03 — ONDE COMER EM MARTINS
+         ===================================================================== -->
+    <section id="sec-comer" class="section" aria-labelledby="title-comer">
+      <div class="section-header">
+        <div>
+          <div class="section-kicker">03 • Gastronomia Serrana</div>
+          <h2 id="title-comer" class="section-title">Onde Comer em Martins</h2>
+          <p class="section-desc">
+            O filtro de dia da semana atualiza automaticamente os selos <code>ABERTO</code>, <code>FECHADO</code> e <code>SÓ COM RESERVA</code>. Escolha seu Almoço e Jantar.
+          </p>
+        </div>
+        <div id="weekday-selector" class="segmented no-print"></div>
+      </div>
+
+      <div id="weekday-banner" class="banner-strip"></div>
+
+      <div id="restaurants-grid" class="cards-grid"></div>
+    </section>
+
+    <!-- =====================================================================
+         SEÇÃO 04 — HOSPEDAGENS EM MARTINS (PENDENTE)
+         ===================================================================== -->
+    <section id="sec-hospedagem" class="section" aria-labelledby="title-hospedagem">
+      <div class="section-header">
+        <div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px;">
+            <span class="section-kicker" style="margin-bottom: 0;">04 • Pernoite na Serra</span>
+            <span class="badge badge-amber">PENDENTE DE DECISÃO</span>
           </div>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold">Hospedagens em Martins</h2>
-          <p class="text-xs sm:text-sm text-sec mt-1">Clique na sua favorita para simular no rateio. Preferência do grupo: <strong>Bangalôs & Chalés</strong>.</p>
+          <h2 id="title-hospedagem" class="section-title">Hospedagens em Martins</h2>
+          <p class="section-desc">
+            11 opções divididas entre <strong>Bangalôs &amp; Chalés</strong> (preferência do grupo) e <strong>Hotéis &amp; Pousadas Tradicionais</strong>. Clique para simular no rateio.
+          </p>
         </div>
 
-        <!-- Category Filters -->
-        <div class="inline-flex p-1 rounded-2xl bg-elev border border-sub self-start">
-          <button data-lodge-filter="all" class="lodge-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">Todas (9)</button>
-          <button data-lodge-filter="bangalo" class="lodge-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">Bangalôs & Chalés (5)</button>
-          <button data-lodge-filter="hotel" class="lodge-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer">Hotéis & Pousadas (4)</button>
+        <div id="lodging-filter-bar" class="segmented no-print">
+          <button type="button" class="seg-btn active" data-lodge-filter="all">Todas (11)</button>
+          <button type="button" class="seg-btn" data-lodge-filter="bangalo">Bangalôs &amp; Chalés (5)</button>
+          <button type="button" class="seg-btn" data-lodge-filter="hotel">Hotéis &amp; Pousadas (6)</button>
         </div>
       </div>
 
-      <!-- Inline Quote Override Bar -->
-      <div class="panel-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="panel quote-bar">
         <div>
-          <div class="text-sm font-semibold">Cotou direto no WhatsApp da pousada/bangalô?</div>
-          <div class="text-xs text-sec">Substitua a estimativa abaixo pelo valor real fechado para as <strong>4 pessoas (1 diária)</strong>.</div>
+          <div style="font-weight: 700; font-size: 0.94rem;">Cotação real no WhatsApp para o grupo (4 pessoas / 1 diária)</div>
+          <div style="font-size: 0.8rem; color: var(--text-secondary);">Ao clicar em uma hospedagem, o valor sugerido preenche aqui — edite livremente após confirmar o preço real.</div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <span class="font-mono text-sm text-sec">R$</span>
-          <input id="input-custom-lodge-price" type="number" min="100" max="5000" step="10"
-                 class="w-28 px-3 py-2 rounded-xl font-mono text-sm font-bold bg-elev border border-sub focus:border-amber-500 outline-none" />
-          <span class="text-xs text-mut">/ grupo</span>
+        <div class="input-box">
+          <span class="font-mono" style="font-size: 0.82rem; color: var(--text-muted);">R$</span>
+          <input id="input-custom-lodge-price" type="number" min="100" max="6000" step="10" aria-label="Valor da diária total da hospedagem" />
+          <span style="font-size: 0.74rem; color: var(--text-muted);">/ grupo</span>
         </div>
       </div>
 
-      <div id="lodging-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      <div id="lodging-container" style="display: flex; flex-direction: column; gap: 24px;"></div>
     </section>
 
     <!-- =====================================================================
-         SEÇÃO 5: CRONOGRAMA 24H DINÂMICO
+         SEÇÃO 05 — CRONOGRAMA BASE 24H (DINÂMICO)
          ===================================================================== -->
-    <section id="sec-cronograma" class="scroll-mt-32 space-y-5">
+    <section id="sec-cronograma" class="section" aria-labelledby="title-cronograma">
       <div>
-        <div class="font-mono text-xs text-emerald-500 uppercase tracking-widest">05 • Linha do Tempo Automática</div>
-        <h2 class="font-display text-2xl sm:text-3xl font-bold">Cronograma 24h Dinâmico</h2>
-        <p class="text-xs sm:text-sm text-sec mt-1">Atualizado em tempo real conforme suas escolhas de paradas, visitas, restaurantes e hospedagem.</p>
+        <div class="section-kicker emerald">05 • Roteiro Dinâmico</div>
+        <h2 id="title-cronograma" class="section-title">Cronograma 24h em Martins</h2>
+        <p class="section-desc">Sincronizado automaticamente com suas paradas, dia da semana, modo da tarde, restaurantes e hospedagem selecionados.</p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        <!-- Dia 1 -->
-        <div class="lg:col-span-2 panel-card rounded-3xl p-5 sm:p-6">
-          <div class="flex items-center justify-between mb-4 pb-3 border-b border-sub">
-            <span class="font-display font-bold text-lg">☀️ DIA 1 — Subida, Serra & Jantar</span>
-            <span id="timeline-day-badge" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-elev text-amber-500">Quinta-feira</span>
+      <div class="timeline-grid">
+        <div class="panel">
+          <div class="timeline-head">
+            <h3 class="font-display" style="font-size: 1.08rem;">☀️ DIA 1 — Subida, Serra &amp; Jantar</h3>
+            <span id="timeline-day-badge" class="badge badge-amber">Quinta-feira</span>
           </div>
-          <div id="timeline-day1" class="space-y-3"></div>
+          <div id="timeline-day1" class="timeline-list"></div>
         </div>
 
-        <!-- Dia 2 -->
-        <div class="panel-card rounded-3xl p-5 sm:p-6">
-          <div class="flex items-center justify-between mb-4 pb-3 border-b border-sub">
-            <span class="font-display font-bold text-lg">🌙 DIA 2 — Retorno às 04:00</span>
-            <span class="font-mono text-xs px-2.5 py-1 rounded-lg bg-elev text-emerald-500">Freio Motor</span>
+        <div class="panel">
+          <div class="timeline-head">
+            <h3 class="font-display" style="font-size: 1.08rem;">🌙 DIA 2 — Descida &amp; Retorno 04h</h3>
+            <span class="badge badge-emerald">Freio Motor 2ª/3ª</span>
           </div>
-          <div id="timeline-day2" class="space-y-3"></div>
+          <div id="timeline-day2" class="timeline-list"></div>
         </div>
       </div>
     </section>
 
     <!-- =====================================================================
-         SEÇÃO 6: PAINEL FINANCEIRO, RATEIO & VOTAÇÃO NO WHATSAPP
+         SEÇÃO 06 — CALCULADORA DE RATEIO & VOTAÇÃO WHATSAPP
          ===================================================================== -->
-    <section id="sec-rateio" class="scroll-mt-32 space-y-5">
+    <section id="sec-rateio" class="section" aria-labelledby="title-rateio">
       <div>
-        <div class="font-mono text-xs text-amber-500 uppercase tracking-widest">06 • Telemetria Financeira & Decisão</div>
-        <h2 class="font-display text-2xl sm:text-3xl font-bold">Calculadora de Rateio & Votação WhatsApp</h2>
+        <div class="section-kicker">06 • Finanças &amp; Alinhamento</div>
+        <h2 id="title-rateio" class="section-title">Calculadora de Rateio &amp; Votação WhatsApp</h2>
+        <p class="section-desc">Cálculo em tempo real considerando <strong>800 km/moto</strong> (382 ida + 382 volta + 36 internos em Martins = 1.600 km somando as 2 motos).</p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <!-- Controls (7 cols) -->
-        <div class="lg:col-span-7 panel-card rounded-3xl p-5 sm:p-6 space-y-5">
-          <div class="flex items-center justify-between">
-            <h3 class="font-display font-bold text-lg">Parâmetros do Simulador</h3>
-            <div class="flex gap-1.5">
-              <button id="preset-35" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-elev border border-sub hover:border-amber-500 cursor-pointer">35 km/L (Otimista)</button>
-              <button id="preset-30" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-mono bg-elev border border-sub hover:border-amber-500 cursor-pointer">30 km/L (Real c/ Serra)</button>
+      <div class="calc-grid">
+        <div class="panel" style="display: flex; flex-direction: column; gap: 20px;">
+          <div class="calc-row-between">
+            <h3 class="font-display" style="font-size: 1.08rem;">Parâmetros da Simulação</h3>
+            <div class="segmented no-print">
+              <button id="preset-30" type="button" class="seg-btn active">30 km/L (Realista)</button>
+              <button id="preset-35" type="button" class="seg-btn">35 km/L (Otimista)</button>
             </div>
           </div>
 
-          <!-- Gasolina -->
-          <div class="space-y-1.5">
-            <div class="flex justify-between text-xs sm:text-sm">
-              <label for="slider-gas" class="font-medium">Preço médio da Gasolina (RN)</label>
-              <span id="val-gas" class="font-mono font-bold text-amber-500">R$ 6,40/L</span>
-            </div>
-            <input id="slider-gas" type="range" min="5.50" max="7.50" step="0.05" value="6.40" />
-          </div>
-
-          <!-- Consumo das 2 Motos -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="space-y-1.5 p-3 rounded-2xl bg-elev border border-sub">
-              <div class="flex justify-between text-xs">
-                <label for="slider-fazer" class="font-semibold">Yamaha Fazer 150 (Preta)</label>
-                <span id="val-fazer" class="font-mono font-bold text-emerald-500">31 km/L</span>
-              </div>
-              <input id="slider-fazer" type="range" min="25" max="40" step="1" value="31" />
-            </div>
-            <div class="space-y-1.5 p-3 rounded-2xl bg-elev border border-sub">
-              <div class="flex justify-between text-xs">
-                <label for="slider-dk" class="font-semibold">Haojue DK 160</label>
-                <span id="val-dk" class="font-mono font-bold text-emerald-500">31 km/L</span>
-              </div>
-              <input id="slider-dk" type="range" min="25" max="40" step="1" value="31" />
-            </div>
-          </div>
-
-          <!-- Alimentação -->
-          <div class="space-y-2">
-            <div class="flex justify-between items-center text-xs sm:text-sm">
-              <span class="font-medium">Alimentação por pessoa (2 cafés + almoço + lanche + jantar)</span>
-              <div class="flex items-center gap-1">
-                <span class="font-mono text-xs text-sec">R$</span>
-                <input id="input-food" type="number" min="50" max="600" step="5" class="w-20 px-2 py-1 rounded-lg font-mono text-xs font-bold bg-elev border border-sub outline-none focus:border-amber-500" />
+          <div class="calc-group">
+            <div class="calc-row-between">
+              <label for="input-gas" style="font-weight: 600; font-size: 0.88rem;">Preço da gasolina (RN)</label>
+              <div class="input-box">
+                <span class="font-mono" style="font-size: 0.78rem; color: var(--text-muted);">R$</span>
+                <input id="input-gas" type="number" min="4.50" max="9.50" step="0.05" style="width: 68px;" />
+                <span style="font-size: 0.72rem; color: var(--text-muted);">/L</span>
               </div>
             </div>
-            <div class="grid grid-cols-3 gap-2">
-              <button data-food="165" class="food-preset-btn py-2 px-2 rounded-xl text-xs font-medium bg-elev border border-sub hover:border-amber-500 cursor-pointer">Enxuto (R$ 165)</button>
-              <button data-food="225" class="food-preset-btn py-2 px-2 rounded-xl text-xs font-medium bg-elev border border-sub hover:border-amber-500 cursor-pointer">Interm. (R$ 225)</button>
-              <button data-food="280" class="food-preset-btn py-2 px-2 rounded-xl text-xs font-medium bg-elev border border-sub hover:border-amber-500 cursor-pointer">Caprichado (R$ 280)</button>
+            <input id="slider-gas" type="range" min="5.00" max="8.00" step="0.05" aria-label="Slider do preço da gasolina" />
+          </div>
+
+          <div class="bikes-input-grid">
+            <div class="sub-panel">
+              <div class="calc-row-between">
+                <label for="input-fazer" style="font-weight: 700; font-size: 0.82rem;">🏍️ Fazer 150 (Preta)</label>
+                <div class="input-box">
+                  <input id="input-fazer" type="number" min="20" max="45" step="0.5" style="width: 52px;" />
+                  <span style="font-size: 0.7rem; color: var(--text-muted);">km/L</span>
+                </div>
+              </div>
+              <input id="slider-fazer" type="range" min="24" max="40" step="0.5" aria-label="Consumo da Yamaha Fazer 150" />
+            </div>
+
+            <div class="sub-panel">
+              <div class="calc-row-between">
+                <label for="input-dk" style="font-weight: 700; font-size: 0.82rem;">🏍️ Haojue DK 160</label>
+                <div class="input-box">
+                  <input id="input-dk" type="number" min="20" max="45" step="0.5" style="width: 52px;" />
+                  <span style="font-size: 0.7rem; color: var(--text-muted);">km/L</span>
+                </div>
+              </div>
+              <input id="slider-dk" type="range" min="24" max="40" step="0.5" aria-label="Consumo da Haojue DK 160" />
             </div>
           </div>
 
-          <!-- Extras -->
-          <div class="flex items-center justify-between gap-3 pt-2 border-t border-sub">
-            <div>
-              <div class="text-xs sm:text-sm font-medium">Extras / Reserva mecânica (por pessoa)</div>
-              <div class="text-[11px] text-sec">Taxa Casa de Pedra (~R$ 3), água, imprevistos</div>
+          <div class="calc-group">
+            <div class="calc-row-between">
+              <label for="input-food" style="font-weight: 600; font-size: 0.86rem;">Padrão de alimentação / pessoa</label>
+              <div class="input-box">
+                <span class="font-mono" style="font-size: 0.78rem; color: var(--text-muted);">R$</span>
+                <input id="input-food" type="number" min="50" max="700" step="5" style="width: 66px;" />
+              </div>
             </div>
-            <div class="flex items-center gap-1">
-              <span class="font-mono text-xs text-sec">R$</span>
-              <input id="input-extras" type="number" min="0" max="300" step="5" class="w-20 px-2 py-1.5 rounded-lg font-mono text-sm font-bold bg-elev border border-sub outline-none focus:border-amber-500" />
+            <div class="segmented no-print" style="display: grid; grid-template-columns: repeat(3, 1fr);">
+              <button type="button" class="seg-btn" data-food-preset="165">Enxuto • R$ 165</button>
+              <button type="button" class="seg-btn" data-food-preset="225">Interm. • R$ 225</button>
+              <button type="button" class="seg-btn" data-food-preset="280">Caprich. • R$ 280</button>
+            </div>
+          </div>
+
+          <div class="calc-group" style="padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+            <div class="calc-row-between">
+              <div>
+                <label for="input-extras" style="font-weight: 600; font-size: 0.86rem;">Reserva / Extras por pessoa</label>
+                <div style="font-size: 0.74rem; color: var(--text-secondary);">Sugerido R$ 30–50/pessoa (Casa de Pedra ~R$ 3, água, imprevistos)</div>
+              </div>
+              <div class="input-box">
+                <span class="font-mono" style="font-size: 0.78rem; color: var(--text-muted);">R$</span>
+                <input id="input-extras" type="number" min="0" max="400" step="5" style="width: 60px;" />
+              </div>
+            </div>
+            <div class="chip-row no-print">
+              <button type="button" class="btn btn-sm" data-extras-preset="30">R$ 30</button>
+              <button type="button" class="btn btn-sm" data-extras-preset="40">R$ 40</button>
+              <button type="button" class="btn btn-sm" data-extras-preset="50">R$ 50</button>
             </div>
           </div>
         </div>
 
-        <!-- Live Readouts (5 cols) -->
-        <div class="lg:col-span-5 panel-card rounded-3xl p-5 sm:p-6 flex flex-col justify-between space-y-5">
-          <div class="space-y-4">
-            <div class="flex items-center justify-between">
-              <span class="font-mono text-xs uppercase text-sec">Resultado do Rateio</span>
-              <span class="font-mono text-xs text-emerald-500">4 Pessoas • 800 km/moto</span>
+        <div class="panel" style="display: flex; flex-direction: column; justify-content: space-between; gap: 18px;">
+          <div style="display: flex; flex-direction: column; gap: 14px;">
+            <div class="calc-row-between">
+              <span class="font-mono" style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted);">Resumo do Rateio</span>
+              <span class="badge badge-emerald">4 pessoas • 1.600 km totais</span>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-              <div class="rounded-2xl p-4 bg-elev border border-amber-500/40">
-                <div class="font-mono text-[10px] uppercase text-sec">Total por Pessoa</div>
-                <div id="out-per-person" class="font-mono text-2xl sm:text-3xl font-bold text-amber-500 mt-1">R$ 0</div>
+            <div class="kpi-outputs-grid">
+              <div class="output-highlight primary">
+                <div class="font-mono" style="font-size: 0.66rem; text-transform: uppercase; color: var(--text-secondary);">Total por Pessoa</div>
+                <div id="out-per-person" class="output-highlight-val">R$ 0</div>
               </div>
-              <div class="rounded-2xl p-4 bg-elev border border-sub">
-                <div class="font-mono text-[10px] uppercase text-sec">Total do Grupo (4p)</div>
-                <div id="out-total-group" class="font-mono text-2xl sm:text-3xl font-bold mt-1">R$ 0</div>
+              <div class="output-highlight">
+                <div class="font-mono" style="font-size: 0.66rem; text-transform: uppercase; color: var(--text-secondary);">Total do Grupo (4p)</div>
+                <div id="out-total-group" class="output-highlight-val">R$ 0</div>
               </div>
             </div>
 
-            <!-- Breakdown per Bike -->
-            <div class="space-y-2 text-xs">
-              <div class="flex justify-between p-2.5 rounded-xl bg-elev border border-sub">
-                <span class="text-sec">🏍️ Combustível <strong>Fazer 150</strong></span>
-                <span id="out-fuel-fazer" class="font-mono font-semibold">--</span>
+            <div class="breakdown-list">
+              <div class="breakdown-row">
+                <span style="color: var(--text-secondary);">⛽ Combustível Fazer 150 (por moto)</span>
+                <strong id="out-fuel-fazer" class="font-mono">--</strong>
               </div>
-              <div class="flex justify-between p-2.5 rounded-xl bg-elev border border-sub">
-                <span class="text-sec">🏍️ Combustível <strong>DK 160</strong></span>
-                <span id="out-fuel-dk" class="font-mono font-semibold">--</span>
+              <div class="breakdown-row">
+                <span style="color: var(--text-secondary);">⛽ Combustível DK 160 (por moto)</span>
+                <strong id="out-fuel-dk" class="font-mono">--</strong>
               </div>
-              <div class="flex justify-between p-2.5 rounded-xl bg-elev border border-sub">
-                <span class="text-sec">🏡 Hospedagem (<span id="out-lodge-name">--</span>)</span>
-                <span id="out-lodge-pp" class="font-mono font-semibold">--</span>
+              <div class="breakdown-row">
+                <span style="color: var(--text-secondary);">👥 Combustível por pessoa (rateio 4p)</span>
+                <strong id="out-fuel-pp" class="font-mono" style="color: var(--accent-blue);">--</strong>
+              </div>
+              <div class="breakdown-row">
+                <span style="color: var(--text-secondary);">🏡 Hospedagem por pessoa (<span id="out-lodge-name">--</span>)</span>
+                <strong id="out-lodge-pp" class="font-mono" style="color: var(--accent-emerald);">--</strong>
+              </div>
+              <div class="breakdown-row">
+                <span style="color: var(--text-secondary);">🍽️ Alimentação + Extras / pessoa</span>
+                <strong id="out-food-extras-pp" class="font-mono">--</strong>
               </div>
             </div>
           </div>
 
-          <!-- Proportional Stacked Bar -->
-          <div class="space-y-2 pt-2 border-t border-sub">
-            <div class="text-[11px] font-mono text-sec uppercase">Composição do Custo por Pessoa</div>
-            <div id="cost-bar" class="w-full h-3.5 rounded-full overflow-hidden flex bg-elev"></div>
-            <div id="cost-legend" class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-sec"></div>
+          <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-subtle);">
+            <div class="font-mono" style="font-size: 0.68rem; text-transform: uppercase; color: var(--text-muted);">Composição do custo por pessoa</div>
+            <div id="cost-bar" class="stacked-bar"></div>
+            <div id="cost-legend" class="stacked-legend"></div>
           </div>
         </div>
       </div>
 
-      <!-- WhatsApp Voting Box -->
-      <div class="panel-card rounded-3xl p-5 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <!-- Votação WhatsApp sem Login -->
+      <div class="panel" style="display: flex; flex-direction: column; gap: 16px;">
+        <div class="calc-row-between">
           <div>
-            <h3 class="font-display font-bold text-lg">📲 Enviar minha configuração no grupo (Sem Login)</h3>
-            <p class="text-xs text-sec">Selecione quem está montando esta sugestão e envie o resumo pronto no WhatsApp.</p>
+            <h3 class="font-display" style="font-size: 1.08rem;">📲 Enviar minha escolha no WhatsApp (Sem Login)</h3>
+            <p style="font-size: 0.8rem; color: var(--text-secondary); margin-top: 2px;">Escolha seu nome para montar a mensagem com todas as suas seleções e o rateio por pessoa.</p>
           </div>
-          <div id="voter-selector" class="flex flex-wrap gap-1.5"></div>
+          <div id="voter-selector" class="segmented no-print"></div>
         </div>
 
-        <pre id="whatsapp-preview" class="p-4 rounded-2xl bg-elev border border-sub font-mono text-xs whitespace-pre-wrap leading-relaxed max-h-60 overflow-y-auto"></pre>
+        <pre id="whatsapp-preview" class="wa-preview"></pre>
 
-        <div class="flex flex-col sm:flex-row gap-3">
-          <a id="btn-whatsapp-send" href="#" target="_blank" rel="noopener noreferrer"
-             class="flex-1 py-3 px-4 rounded-2xl font-semibold text-sm text-white bg-emerald-600 hover:bg-emerald-500 transition flex items-center justify-center gap-2">
-            <span>💬</span> Enviar no WhatsApp
+        <div class="wa-actions no-print">
+          <a id="btn-whatsapp-send" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-emerald">
+            💬 Enviar no WhatsApp
           </a>
-          <button id="btn-copy-summary" type="button"
-                  class="sm:w-52 py-3 px-4 rounded-2xl font-semibold text-sm bg-elev border border-sub hover:border-amber-500 transition cursor-pointer">
-            📋 Copiar Resumo
+          <button id="btn-copy-summary" type="button" class="btn">
+            📋 Copiar Texto
           </button>
         </div>
       </div>
     </section>
 
     <!-- =====================================================================
-         SEÇÃO 7: CHECKLIST INTERATIVO DO COMBOIO
+         SEÇÃO 07 — CHECKLIST MOTO & PILOTO (LOCALSTORAGE)
          ===================================================================== -->
-    <section id="sec-checklist" class="scroll-mt-32 space-y-5">
-      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+    <section id="sec-checklist" class="section" aria-labelledby="title-checklist">
+      <div class="section-header">
         <div>
-          <div class="font-mono text-xs text-emerald-500 uppercase tracking-widest">07 • Pré-Voo das Motos & Tripulação</div>
-          <h2 class="font-display text-2xl sm:text-3xl font-bold">Checklist do Comboio</h2>
+          <div class="section-kicker emerald">07 • Pré-Voo &amp; Segurança</div>
+          <h2 id="title-checklist" class="section-title">Checklist de Moto &amp; Piloto</h2>
+          <p class="section-desc">O progresso fica salvo automaticamente neste navegador (<code>localStorage</code>).</p>
         </div>
-        <div class="flex items-center gap-3 min-w-[200px]">
-          <div class="flex-1 h-2.5 rounded-full bg-elev overflow-hidden border border-sub">
-            <div id="checklist-progress-bar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+        <div class="check-progress-wrap">
+          <div class="check-progress-track">
+            <div id="checklist-progress-bar" class="check-progress-fill" style="width: 0%;"></div>
           </div>
-          <span id="checklist-progress-text" class="font-mono text-xs font-bold text-emerald-500">0%</span>
+          <span id="checklist-progress-text" class="font-mono" style="font-size: 0.78rem; font-weight: 700; color: var(--accent-emerald);">0%</span>
         </div>
       </div>
 
-      <div id="checklist-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      <div id="checklist-grid" class="checklist-grid"></div>
     </section>
 
+    <footer class="site-footer">
+      <div><strong>OPERAÇÃO SERRA 04H</strong> • Dados centralizados em <code>data/tripConfig.js</code> • Versão <code>v1.1-imagens</code></div>
+      <div>Pronto para Netlify Drop, Cloudflare Pages &amp; GitHub Pages • Use <strong>🖨️ PDF</strong> para gerar resumo offline.</div>
+    </footer>
   </main>
 
   <!-- =====================================================================
-       STICKY BOTTOM SUMMARY BAR (MOBILE-FIRST)
+       BARRA INFERIOR FIXA (MOBILE-FIRST)
        ===================================================================== -->
-  <div class="fixed bottom-0 inset-x-0 z-40 backdrop-blur-md border-t border-sub px-4 py-2.5" style="background-color: color-mix(in srgb, var(--bg-card) 92%, transparent);">
-    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
-      <div class="min-w-0">
-        <div class="flex items-baseline gap-2">
-          <span class="text-[11px] font-mono uppercase text-sec">Total p/ pessoa:</span>
-          <span id="sticky-pp" class="font-mono text-base sm:text-lg font-bold text-amber-500">R$ 0</span>
+  <div class="sticky-bar">
+    <div class="container sticky-inner">
+      <div style="min-width: 0;">
+        <div class="sticky-total">
+          <span class="font-mono" style="font-size: 0.68rem; text-transform: uppercase; color: var(--text-muted);">Total / pessoa:</span>
+          <span id="sticky-pp" class="font-mono" style="font-size: 1.08rem; font-weight: 700; color: var(--accent-amber);">R$ 0</span>
+          <span id="sticky-group" class="font-mono" style="font-size: 0.74rem; color: var(--text-secondary);"></span>
         </div>
-        <div id="sticky-lodge" class="text-xs text-sec truncate">Hospedagem: Pendente</div>
+        <div id="sticky-lodge" class="sticky-sub">Hospedagem: Pendente</div>
       </div>
-      <a href="#sec-rateio" class="shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-500 transition">
-        Enviar no WhatsApp
-      </a>
+      <a href="#sec-rateio" class="btn btn-sm btn-emerald">Enviar no WhatsApp</a>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast" class="fixed top-20 right-4 z-50 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium shadow-xl border border-emerald-500/40 bg-emerald-600 text-white opacity-0 pointer-events-none transition-opacity duration-300">
-    Copiado para a área de transferência!
+  <!-- =====================================================================
+       LIGHTBOX MODAL (CATEGORIA • ANTERIOR/PRÓXIMO • ESC)
+       ===================================================================== -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-dialog">
+      <div class="lightbox-media-wrap">
+        <img id="lightbox-img" src="" alt="" />
+        <button id="lightbox-close" type="button" class="lightbox-close" aria-label="Fechar imagem (ESC)">✕</button>
+        <button id="lightbox-prev" type="button" class="lightbox-nav lightbox-prev" aria-label="Foto anterior">◀</button>
+        <button id="lightbox-next" type="button" class="lightbox-nav lightbox-next" aria-label="Próxima foto">▶</button>
+      </div>
+      <div class="lightbox-info">
+        <div class="lightbox-meta-row">
+          <div id="lightbox-badges" style="display: flex; flex-wrap: wrap; gap: 6px;"></div>
+          <span id="lightbox-counter" class="font-mono" style="font-size: 0.74rem; color: var(--text-muted);">1 / 1</span>
+        </div>
+        <h3 id="lightbox-title" class="lightbox-title"></h3>
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+        <div class="lightbox-footer">
+          <span id="lightbox-path" class="font-mono" style="font-size: 0.68rem; color: var(--text-muted);"></span>
+          <a id="lightbox-maps" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-amber">
+            📍 Ver no Google Maps
+          </a>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <!-- =====================================================================
-       SCRIPT PRINCIPAL — EDITE TUDO EM `TRIP_CONFIG` ABAIXO
-       ===================================================================== -->
-  <script>
-    /**
-     * =========================================================================
-     * TRIP_CONFIG: BLOCO ÚNICO DE CONFIGURAÇÃO (FÁCIL DE EDITAR DEPOIS)
-     * Quando o grupo fechar a hospedagem ou alterar valores, edite aqui.
-     * =========================================================================
-     */
-    const TRIP_CONFIG = {
-      title: "OPERAÇÃO SERRA 04H",
-      subtitle: "Expedição Martins • 700m de Altitude • 24h na Serra",
-      routeUrl: "https://www.google.com/maps/dir/Extremoz,+RN,+Brasil/Martins,+RN,+Brasil/data=!4m14!4m13!1m5!1m1!19sChIJCyhXd82uswcRVatCK76akGc!2m2!1d-35.3032604!2d-5.7059292999999993!1m5!1m1!19sChIJ0xZyH6TWugcRgjXIa_rLmSc!2m2!1d-37.9119277!2d-6.089186!3e0",
-      totalKmPerBike: 800, // 382 ida + 382 volta + 36 internos em Martins
-      crew: ["Melquizedeque", "Isaac", "Ramila", "Rayonara"],
-      fleet: [
-        { id: "fazer", name: "Yamaha Fazer 150 (Preta)", defaultKmL: 31 },
-        { id: "dk", name: "Haojue DK 160", defaultKmL: 31 }
-      ],
-      defaults: {
-        gasPrice: 6.40,
-        foodPerPerson: 225,
-        extrasPerPerson: 40,
-        weekday: "Quinta",
-        afternoonMode: "leve",
-        voter: "Melquizedeque"
-      },
-
-      // 3 Blocos de Paradas na Estrada
-      stopBlocks: [
-        {
-          id: "lajes",
-          title: "Bloco 1 — Lajes",
-          meta: "~km 103 • ~05:50–06:20 • Café da Manhã & Descanso",
-          defaultStopId: "chimarrao",
-          options: [
-            { id: "chimarrao", name: "Churrascaria Chimarrão", hours: "24h", badge: "24h • Desvio 210m", badgeType: "emerald", desc: "Colada na BR-304, ponto clássico para café reforçado." },
-            { id: "guaiba", name: "Churrascaria Guaíba", hours: "24h", badge: "24h • Desvio 260m", badgeType: "emerald", desc: "Alternativa direta na BR-304 com comidas regionais." },
-            { id: "odon", name: "Posto Odon Lajes", hours: "24h", badge: "24h • Desvio 240m", badgeType: "emerald", desc: "Apoio rápido de abastecimento e descanso na BR-304." },
-            { id: "saotome", name: "Posto São Tomé VI (Ipiranga)", hours: "5h30–21h30", badge: "⚠️ Fechado madrugada", badgeType: "amber", desc: "Desvio de 1,6 km na RN-129. Serve na ida, não na volta às 04h." }
-          ]
-        },
-        {
-          id: "assu",
-          title: "Bloco 2 — Assú",
-          meta: "~km 184 • ~07:30–08:10 • Reabastecimento Principal",
-          defaultStopId: "florestal",
-          options: [
-            { id: "florestal", name: "POSTO FLORESTAL", hours: "24h", badge: "24h • Recomendado", badgeType: "emerald", desc: "BR-304 km 110,2 (desvio 280m). Ótimo na ida e na volta." },
-            { id: "gracas", name: "Posto Nossa Senhora das Graças", hours: "24h", badge: "24h • Desvio 240m", badgeType: "emerald", desc: "Parada rápida à beira da BR-304 sem entrar na cidade." }
-          ]
-        },
-        {
-          id: "umarizal",
-          title: "Bloco 3 — Umarizal",
-          meta: "~km 280 • ~09:30–09:50 • Base Antes da Serra",
-          defaultStopId: "paiefilho",
-          options: [
-            { id: "paiefilho", name: "POSTO PAI & FILHO", hours: "5h–21h", badge: "🚨 Fechado às 04h na volta!", badgeType: "red", desc: "Ideal na ida para completar tanque e água antes da subida." },
-            { id: "saojoao", name: "Posto São João II", hours: "5h–23h", badge: "🚨 Fechado às 04h na volta!", badgeType: "red", desc: "Janela noturna maior, mas ainda fechado no retorno às 04h." },
-            { id: "gaviao", name: "Posto Gavião", hours: "RN-117", badge: "Horário não confirmado", badgeType: "amber", desc: "Opção de passagem diurna na RN-117." },
-            { id: "miragem", name: "Posto Miragem", hours: "RN-117", badge: "Horário não confirmado", badgeType: "amber", desc: "Apoio diurno na RN-117 antes da subida." }
-          ]
-        }
-      ],
-
-      // 7 Atrações em Martins
-      attractions: [
-        { id: "portico", name: "Point do Pórtico", time: "Chegada ~10h35 • 15 min", cost: "Gratuito", defaultChecked: true, alert: null, desc: "Foto oficial da Fazer 150 preta + DK 160 na entrada da serra." },
-        { id: "casadepedra", name: "Casa de Pedra", time: "6h–17h • ~2h30 total", cost: "~R$ 3", defaultChecked: false, alert: "12 km estrada de terra + escadas", desc: "2ª maior caverna em mármore do Brasil, com estalactites e salão amplo." },
-        { id: "umarizeira", name: "Cachoeira da Umarizeira", time: "Seg–Sex/Dom 6h–12h", cost: "Sítio Salva Vida", defaultChecked: false, alert: "Fecha às 12h (ir direto às 10h30) + depende de chuvas", desc: "Ponto de banho natural da serra. Fecha aos sábados." },
-        { id: "matriz", name: "Igreja Matriz N. Sra. da Conceição", time: "Seg–Sáb • Centro", cost: "Gratuito", defaultChecked: true, alert: null, desc: "Praça Almino Afonso. Altares góticos e imagens barrocas do séc. XIX." },
-        { id: "museu", name: "Museu Histórico (Edifício PAX)", time: "7h30–11h / 13h30–17h", cost: "Centro", defaultChecked: true, alert: null, desc: "Acervo histórico e arqueológico da região. Ideal à tarde (14h–16h)." },
-        { id: "namorados", name: "Mirante dos Namorados", time: "Aberto 24h", cost: "Gratuito", defaultChecked: true, alert: null, desc: "Parada panorâmica de acesso livre de moto no fim da tarde." },
-        { id: "ciclista", name: "Mirante do Ciclista", time: "Acesso livre", cost: "Gratuito", defaultChecked: true, alert: null, desc: "Parada panorâmica rápida para fotos durante o circuito vespertino." }
-      ],
-
-      // Dias da semana e Restaurantes
-      weekdays: ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"],
-      restaurants: [
-        { id: "canto", name: "Mirante do Canto", meal: "almoco", mealLabel: "Almoço / Pôr do Sol", hours: "Seg–Sex 10h–21h", openDays: ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"], badge: "Sítio Canto", desc: "Vista ampla do vale com restaurante estruturado. Seguro em qualquer dia útil." },
-        { id: "carranca", name: "Mirante da Carranca", meal: "almoco", mealLabel: "Almoço / Pôr do Sol", hours: "Ter–Sex 11h–21h", openDays: ["Terça", "Quarta", "Quinta", "Sexta"], badge: "Fecha Segunda", desc: "O mais tradicional de Martins, famoso pela costela de porco." },
-        { id: "encanto", name: "Mirante Encanto da Serra", meal: "almoco", mealLabel: "Almoço / Petiscos", hours: "Todos os dias 9h–22h", openDays: ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"], badge: "Sítio Canto", desc: "Aberto todos os dias até mais tarde; ótimo para petiscos no pôr do sol." },
-        { id: "brisa", name: "Restaurante Brisa da Lagoa", meal: "jantar", mealLabel: "Almoço / Jantar", hours: "Todos os dias 10h–22h30", openDays: ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"], badge: "Aberto Seg/Ter", desc: "Próximo à área urbana/lagoa. Prático caso a viagem seja na Segunda ou Terça." },
-        { id: "abigail", name: "Abigail Bistrô", meal: "jantar", mealLabel: "Jantar Especial", hours: "Qua–Sex 17h30–22h30", openDays: ["Quarta", "Quinta", "Sexta"], badge: "Fecha Seg/Ter • Centro", desc: "Ambiente intimista no centro; excelente pedida para o jantar da trip." },
-        { id: "casadevo", name: "Casa de Vô", meal: "jantar", mealLabel: "Jantar / Adega & Pizza", hours: "Qui 18h–23h • Sex 18h–00h", openDays: ["Quinta", "Sexta"], badge: "SOMENTE COM RESERVA", desc: "Restaurante, adega e pizzaria noturna. Fecha de Segunda a Quarta." }
-      ],
-
-      // 9 Hospedagens (Status: Pendente)
-      lodgings: [
-        { id: "ixbungalows", name: "Ixbungalows", category: "bangalo", area: "Sítio Bela Vista", refPrice: "Sob consulta (ixbungalows.com.br)", simPrice: 850, checkout04h: "warn", checkoutLabel: "⚠️ Confirmar checkout 04h e cap. 4p", desc: "Destaque Bangalô Panorâmico de alto padrão com vista de mirante." },
-        { id: "vivendas", name: "Vivendas da Serra", category: "bangalo", area: "Sítio Canto", refPrice: "Ref.: R$ 367–593", simPrice: 480, checkout04h: "ok", checkoutLabel: "✅ Atendimento 24h", desc: "Chalés próximos aos mirantes e ao acesso da Casa de Pedra. Ar, Wi-Fi e jardim." },
-        { id: "oca", name: "Oca da Serra", category: "bangalo", area: "Bela Vista", refPrice: "Sob consulta (ocadaserra.com)", simPrice: 550, checkout04h: "warn", checkoutLabel: "⚠️ Confirmar checkout 04h", desc: "Hospedagem estilo chalé/oca imersa no clima serrano." },
-        { id: "lagoaingas", name: "Hotel Chalé Lagoa Dos Ingás", category: "bangalo", area: "Camboa", refPrice: "Ref.: R$ 244–301 base", simPrice: 480, checkout04h: "ok", checkoutLabel: "✅ Recepção 24h", desc: "Chalés + piscina ao ar livre + estacionamento grátis. Zero atrito às 04h." },
-        { id: "chaleserra", name: "Chalé na Serra", category: "bangalo", area: "Lagoa Nova", refPrice: "Sob consulta", simPrice: 420, checkout04h: "warn", checkoutLabel: "⚠️ Confirmar checkout 04h", desc: "Opção menor e mais isolada na região de Lagoa Nova." },
-        { id: "rancho", name: "Pousada Rancho Da Serra", category: "hotel", area: "Sítio Canto", refPrice: "Ref.: a partir de R$ 262", simPrice: 380, checkout04h: "warn", checkoutLabel: "⚠️ 7h–21h (combinar saída 04h)", desc: "Quarto quádruplo, piscina e estacionamento privativo cercado de natureza." },
-        { id: "serrano", name: "Hotel Serrano", category: "hotel", area: "Centro", refPrice: "Ref.: R$ 201–283 base", simPrice: 360, checkout04h: "warn", checkoutLabel: "⚠️ Confirmar portaria 04h", desc: "Clássico no centro (dá para ir a pé à praça), quartos quádruplos e piscinas." },
-        { id: "aconchego", name: "Pousada Aconchego da Serra", category: "hotel", area: "Bairro Planalto", refPrice: "Ref.: a partir de R$ 229", simPrice: 320, checkout04h: "warn", checkoutLabel: "⚠️ Confirmar portaria 04h", desc: "Quartos quádruplos Standard/Comfort. Ótima opção econômica para 4 amigos." },
-        { id: "colibris", name: "Pousada Encanto dos Colibris", category: "hotel", area: "Próx. Centro (~818m)", refPrice: "Ref.: R$ 182–283 (2 quartos)", simPrice: 380, checkout04h: "warn", checkoutLabel: "⚠️ Confirmar portaria 04h", desc: "Boa localização perto do centro; provavelmente exige 2 quartos para 4 adultos." }
-      ],
-
-      // Checklist do Comboio
-      checklist: [
-        {
-          group: "🏍️ Motos (Fazer 150 Preta & DK 160)",
-          items: [
-            { id: "c_pneu", text: "Calibragem dos pneus ajustada para peso com garupa" },
-            { id: "c_corrente", text: "Lubrificação e tensão da corrente revisadas" },
-            { id: "c_oleo", text: "Nível de óleo e pastilhas/lonas de freio (descida de serra)" },
-            { id: "c_farol", text: "Farol alto/baixo, setas e luz de freio testados" },
-            { id: "c_reparo", text: "Kit reparo de pneu / câmara / ferramenta básica" },
-            { id: "c_tanque", text: "Abastecer tanque cheio na véspera e às 18h30 em Martins" }
-          ]
-        },
-        {
-          group: "🧥 Pilotos & Garupas (Madrugada 04h)",
-          items: [
-            { id: "c_jaqueta", text: "Jaqueta corta-vento / segunda pele (frio da serra)" },
-            { id: "c_luvas", text: "Luvas fechadas para piloto e garupa" },
-            { id: "c_viseira", text: "Viseira CRISTAL (não usar fumê às 04:00!)" },
-            { id: "c_chuva", text: "Capa de chuva compacta na mochila" },
-            { id: "c_agua", text: "Água e lanche leve para a estrada" },
-            { id: "c_celular", text: "Celular 100% + powerbank + mapa offline baixado" }
-          ]
-        },
-        {
-          group: "📋 Logística & Reserva",
-          items: [
-            { id: "c_garagem", text: "Confirmar garagem fechada para as 2 motos" },
-            { id: "c_portao", text: "Combinar entrega da chave / abertura do portão às 04:00" },
-            { id: "c_reserva", text: "Confirmar reserva do jantar (se escolherem Casa de Vô)" },
-            { id: "c_docs", text: "CNH e CRLV digital salvos offline no celular" },
-            { id: "c_pix", text: "Pix + dinheiro trocado (Casa de Pedra ~R$ 3 e postos)" }
-          ]
-        }
-      ]
-    };
-
-    /* =========================================================================
-       ESTADO DA APLICAÇÃO + LOCALSTORAGE
-       ========================================================================= */
-    const STORAGE_KEY = "operacao_serra_04h_v1";
-
-    function getDefaultState() {
-      return {
-        theme: "dark",
-        stops: { lajes: "chimarrao", assu: "florestal", umarizal: "paiefilho" },
-        afternoonMode: TRIP_CONFIG.defaults.afternoonMode,
-        attractions: TRIP_CONFIG.attractions.filter(a => a.defaultChecked).map(a => a.id),
-        weekday: TRIP_CONFIG.defaults.weekday,
-        lunchId: "carranca",
-        dinnerId: "abigail",
-        lodgeFilter: "all",
-        lodgingId: "vivendas",
-        lodgingPrice: 480,
-        gasPrice: TRIP_CONFIG.defaults.gasPrice,
-        fazerKmL: TRIP_CONFIG.fleet[0].defaultKmL,
-        dkKmL: TRIP_CONFIG.fleet[1].defaultKmL,
-        foodPerPerson: TRIP_CONFIG.defaults.foodPerPerson,
-        extrasPerPerson: TRIP_CONFIG.defaults.extrasPerPerson,
-        voter: TRIP_CONFIG.defaults.voter,
-        checkedItems: {}
-      };
-    }
-
-    let state = loadState();
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return getDefaultState();
-        return { ...getDefaultState(), ...JSON.parse(raw) };
-      } catch (e) {
-        return getDefaultState();
-      }
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) { /* ignore storage quota errors */ }
-    }
-
-    /* =========================================================================
-       HELPERS DE FORMATAÇÃO & TOAST
-       ========================================================================= */
-    const fmtBRL = (v) => "R$ " + Math.round(v).toLocaleString("pt-BR");
-    const fmtBRLDec = (v) => "R$ " + v.toFixed(2).replace(".", ",");
-
-    function showToast(msg) {
-      const t = document.getElementById("toast");
-      t.textContent = msg;
-      t.classList.remove("opacity-0");
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => t.classList.add("opacity-0"), 2600);
-    }
-
-    /* =========================================================================
-       RENDERIZAÇÃO INICIAL E ATUALIZAÇÃO REATIVA
-       ========================================================================= */
-    function applyTheme() {
-      document.documentElement.setAttribute("data-theme", state.theme);
-      document.getElementById("theme-icon").textContent = state.theme === "dark" ? "🌙" : "☀️";
-      document.getElementById("theme-label").textContent = state.theme === "dark" ? "Madrugada BR" : "Manhã na Serra";
-    }
-
-    function renderHero() {
-      document.getElementById("topbar-title").textContent = TRIP_CONFIG.title;
-      document.getElementById("hero-title").textContent = TRIP_CONFIG.title;
-      document.getElementById("hero-subtitle").textContent = TRIP_CONFIG.subtitle;
-      document.getElementById("btn-maps-route").href = TRIP_CONFIG.routeUrl;
-
-      document.getElementById("hero-crew").innerHTML = TRIP_CONFIG.crew
-        .map(name => `<span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-card border border-sub" style="background: var(--bg-card);">${name}</span>`)
-        .join("");
-
-      document.getElementById("hero-fleet").innerHTML = TRIP_CONFIG.fleet
-        .map(b => `<span class="px-2.5 py-1 rounded-lg text-xs font-mono font-semibold text-amber-500 border border-amber-500/30" style="background: var(--accent-amber-soft);">🏍️ ${b.name}</span>`)
-        .join("");
-    }
-
-    function renderStops() {
-      const container = document.getElementById("stops-container");
-      container.innerHTML = TRIP_CONFIG.stopBlocks.map(block => {
-        const selectedId = state.stops[block.id];
-        const optionsHtml = block.options.map(opt => {
-          const isSel = opt.id === selectedId;
-          const badgeColor = opt.badgeType === "red"
-            ? "text-red-500 border-red-500/40 bg-red-500/10"
-            : opt.badgeType === "amber"
-              ? "text-amber-500 border-amber-500/40 bg-amber-500/10"
-              : "text-emerald-500 border-emerald-500/40 bg-emerald-500/10";
-          return `
-            <button type="button" onclick="selectStop('${block.id}', '${opt.id}')"
-              class="w-full text-left p-3 rounded-2xl border transition cursor-pointer ${isSel ? 'panel-card-selected bg-elev' : 'border-sub hover:border-amber-500/50'}">
-              <div class="flex items-start justify-between gap-2">
-                <span class="font-semibold text-sm">${isSel ? '● ' : ''}${opt.name}</span>
-                <span class="shrink-0 font-mono text-[10px] px-2 py-0.5 rounded-md border ${badgeColor}">${opt.badge}</span>
-              </div>
-              <p class="text-xs text-sec mt-1">${opt.desc}</p>
-            </button>
-          `;
-        }).join("");
-
-        return `
-          <div id="block-${block.id}" class="panel-card rounded-3xl p-4 sm:p-5 space-y-3">
-            <div>
-              <h3 class="font-display font-bold text-base sm:text-lg">${block.title}</h3>
-              <div class="font-mono text-[11px] text-sec mt-0.5">${block.meta}</div>
-            </div>
-            <div class="space-y-2.5">${optionsHtml}</div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function selectStop(blockId, stopId) {
-      state.stops[blockId] = stopId;
-      saveState();
-      renderStops();
-      renderTimeline();
-      renderWhatsApp();
-    }
-
-    function renderAttractions() {
-      const btnLeve = document.getElementById("mode-leve");
-      const btnAventura = document.getElementById("mode-aventura");
-      const isAventura = state.afternoonMode === "aventura";
-
-      btnLeve.className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${!isAventura ? 'bg-emerald-600 text-white shadow' : 'text-sec hover:text-amber-500'}`;
-      btnAventura.className = `px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ${isAventura ? 'bg-amber-500 text-slate-950 shadow' : 'text-sec hover:text-amber-500'}`;
-      document.getElementById("aventura-alert").classList.toggle("hidden", !isAventura);
-
-      const grid = document.getElementById("attractions-grid");
-      grid.innerHTML = TRIP_CONFIG.attractions.map(attr => {
-        const checked = state.attractions.includes(attr.id);
-        return `
-          <div onclick="toggleAttraction('${attr.id}')"
-               class="panel-card panel-card-interactive rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-3 ${checked ? 'panel-card-selected-emerald' : ''}">
-            <div class="space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <h3 class="font-display font-bold text-base">${attr.name}</h3>
-                <span class="shrink-0 w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold border ${checked ? 'bg-emerald-500 text-white border-emerald-500' : 'border-sub text-mut'}">
-                  ${checked ? '✓' : '+'}
-                </span>
-              </div>
-              <div class="flex flex-wrap gap-1.5 font-mono text-[10px]">
-                <span class="px-2 py-0.5 rounded-md bg-elev text-sec">${attr.time}</span>
-                <span class="px-2 py-0.5 rounded-md bg-elev text-emerald-500">${attr.cost}</span>
-              </div>
-              <p class="text-xs text-sec leading-relaxed">${attr.desc}</p>
-            </div>
-            ${attr.alert ? `<div class="text-[11px] font-medium text-amber-500 px-2.5 py-1.5 rounded-xl border border-amber-500/30" style="background: var(--accent-amber-soft);">⚠️ ${attr.alert}</div>` : ''}
-          </div>
-        `;
-      }).join("");
-    }
-
-    function toggleAttraction(id) {
-      if (state.attractions.includes(id)) {
-        state.attractions = state.attractions.filter(x => x !== id);
-      } else {
-        state.attractions.push(id);
-      }
-      state.afternoonMode = state.attractions.includes("casadepedra") ? "aventura" : "leve";
-      saveState();
-      renderAttractions();
-      renderTimeline();
-      renderWhatsApp();
-    }
-
-    function setAfternoonMode(mode) {
-      state.afternoonMode = mode;
-      if (mode === "aventura" && !state.attractions.includes("casadepedra")) {
-        state.attractions.push("casadepedra");
-      } else if (mode === "leve") {
-        state.attractions = state.attractions.filter(x => x !== "casadepedra");
-      }
-      saveState();
-      renderAttractions();
-      renderTimeline();
-      renderWhatsApp();
-    }
-
-    function renderRestaurants() {
-      // Weekday buttons
-      const ws = document.getElementById("weekday-selector");
-      ws.innerHTML = TRIP_CONFIG.weekdays.map(day => {
-        const active = state.weekday === day;
-        const isRec = day === "Quinta" || day === "Sexta";
-        return `
-          <button type="button" onclick="selectWeekday('${day}')"
-            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${active ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-elev border-sub text-sec hover:border-amber-500'}">
-            ${day}${isRec ? ' ★' : ''}
-          </button>
-        `;
-      }).join("");
-
-      // Smart Banner
-      const banner = document.getElementById("weekday-banner");
-      if (state.weekday === "Quinta" || state.weekday === "Sexta") {
-        banner.style.background = "var(--accent-emerald-soft)";
-        banner.style.borderColor = "var(--accent-emerald)";
-        banner.innerHTML = `<span>🟢</span><span><strong>${state.weekday}-feira é o melhor cenário!</strong> Todos os mirantes e bistrôs de jantar (incluindo Abigail Bistrô e Casa de Vô) funcionam normalmente.</span>`;
-      } else if (state.weekday === "Quarta") {
-        banner.style.background = "var(--accent-amber-soft)";
-        banner.style.borderColor = "var(--accent-amber)";
-        banner.innerHTML = `<span>🟡</span><span><strong>Quarta-feira:</strong> Ótima opção! Apenas a Casa de Vô fica fechada; Abigail Bistrô e todos os mirantes abrem.</span>`;
-      } else {
-        banner.style.background = "var(--accent-red-soft)";
-        banner.style.borderColor = "var(--accent-red)";
-        banner.innerHTML = `<span>🔴</span><span><strong>Atenção na ${state.weekday}-feira:</strong> Bistrôs de jantar (Abigail e Casa de Vô) fecham${state.weekday === 'Segunda' ? ' e o Mirante da Carranca também' : ''}. Prefiram Quinta ou Sexta se puderem!</span>`;
-      }
-
-      // Restaurant Cards
-      const grid = document.getElementById("restaurants-grid");
-      grid.innerHTML = TRIP_CONFIG.restaurants.map(r => {
-        const isOpen = r.openDays.includes(state.weekday);
-        const isSelected = (r.meal === "almoco" && state.lunchId === r.id) || (r.meal === "jantar" && state.dinnerId === r.id);
-        return `
-          <div onclick="${isOpen ? `selectRestaurant('${r.meal}', '${r.id}')` : ''}"
-               class="panel-card rounded-2xl p-4 flex flex-col justify-between gap-3 transition ${isOpen ? 'panel-card-interactive cursor-pointer' : 'opacity-55 cursor-not-allowed'} ${isSelected && isOpen ? 'panel-card-selected' : ''}">
-            <div class="space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="font-mono text-[10px] uppercase text-mut">${r.mealLabel}</span>
-                  <h3 class="font-display font-bold text-base">${r.name}</h3>
-                </div>
-                <span class="shrink-0 font-mono text-[10px] font-bold px-2 py-0.5 rounded-md ${isOpen ? 'text-emerald-500 bg-emerald-500/10 border border-emerald-500/30' : 'text-red-500 bg-red-500/10 border border-red-500/30'}">
-                  ${isOpen ? '🟢 ABERTO' : '🔴 FECHADO'}
-                </span>
-              </div>
-              <div class="flex flex-wrap gap-1.5 font-mono text-[10px]">
-                <span class="px-2 py-0.5 rounded-md bg-elev text-sec">${r.hours}</span>
-                <span class="px-2 py-0.5 rounded-md bg-elev text-amber-500">${r.badge}</span>
-              </div>
-              <p class="text-xs text-sec">${r.desc}</p>
-            </div>
-            <div class="text-xs font-semibold ${isSelected && isOpen ? 'text-amber-500' : 'text-mut'}">
-              ${isSelected && isOpen ? `★ Selecionado para ${r.meal === 'almoco' ? 'Almoço' : 'Jantar'}` : (isOpen ? `Clique para escolher (${r.meal === 'almoco' ? 'Almoço' : 'Jantar'})` : 'Indisponível neste dia')}
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function selectWeekday(day) {
-      state.weekday = day;
-      // Auto-fallback if selected restaurant is closed on that day
-      const lunchObj = TRIP_CONFIG.restaurants.find(r => r.id === state.lunchId);
-      if (lunchObj && !lunchObj.openDays.includes(day)) state.lunchId = "canto";
-      const dinnerObj = TRIP_CONFIG.restaurants.find(r => r.id === state.dinnerId);
-      if (dinnerObj && !dinnerObj.openDays.includes(day)) state.dinnerId = "brisa";
-      saveState();
-      renderRestaurants();
-      renderTimeline();
-      renderWhatsApp();
-    }
-
-    function selectRestaurant(meal, id) {
-      if (meal === "almoco") state.lunchId = id;
-      else state.dinnerId = id;
-      saveState();
-      renderRestaurants();
-      renderTimeline();
-      renderWhatsApp();
-    }
-
-    function renderLodgings() {
-      // Filter buttons
-      document.querySelectorAll(".lodge-filter-btn").forEach(btn => {
-        const active = btn.dataset.lodgeFilter === state.lodgeFilter;
-        btn.className = `lodge-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${active ? 'bg-amber-500 text-slate-950' : 'text-sec hover:text-amber-500'}`;
-      });
-
-      document.getElementById("input-custom-lodge-price").value = state.lodgingPrice;
-
-      const filtered = TRIP_CONFIG.lodgings.filter(l => state.lodgeFilter === "all" || l.category === state.lodgeFilter);
-      const grid = document.getElementById("lodging-grid");
-
-      grid.innerHTML = filtered.map(l => {
-        const isSel = state.lodgingId === l.id;
-        const badgeStyle = l.checkout04h === "ok"
-          ? "text-emerald-500 bg-emerald-500/10 border-emerald-500/30"
-          : "text-amber-500 bg-amber-500/10 border-amber-500/30";
-        return `
-          <div onclick="selectLodging('${l.id}')"
-               class="panel-card panel-card-interactive rounded-2xl p-4 cursor-pointer flex flex-col justify-between gap-3 ${isSel ? 'panel-card-selected' : ''}">
-            <div class="space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="font-mono text-[10px] uppercase text-mut">${l.category === 'bangalo' ? '🏕️ Bangalô / Chalé' : '🏨 Hotel / Pousada'} • ${l.area}</span>
-                  <h3 class="font-display font-bold text-base">${l.name}</h3>
-                </div>
-                <span class="shrink-0 font-mono text-xs font-bold text-amber-500">~${fmtBRL(l.simPrice)}</span>
-              </div>
-              <div class="text-[11px] font-mono text-sec">${l.refPrice}</div>
-              <p class="text-xs text-sec leading-relaxed">${l.desc}</p>
-            </div>
-            <div class="flex items-center justify-between gap-2 pt-2 border-t border-sub">
-              <span class="font-mono text-[10px] px-2 py-1 rounded-lg border ${badgeStyle}">${l.checkoutLabel}</span>
-              <span class="text-xs font-semibold ${isSel ? 'text-amber-500' : 'text-mut'}">${isSel ? '★ Selecionada' : 'Simular'}</span>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    function selectLodging(id) {
-      const obj = TRIP_CONFIG.lodgings.find(l => l.id === id);
-      if (!obj) return;
-      state.lodgingId = id;
-      state.lodgingPrice = obj.simPrice;
-      saveState();
-      renderLodgings();
-      renderTimeline();
-      renderCalculator();
-      renderWhatsApp();
-    }
-
-    function renderTimeline() {
-      const stopLajes = TRIP_CONFIG.stopBlocks[0].options.find(o => o.id === state.stops.lajes)?.name || "Lajes";
-      const stopAssu = TRIP_CONFIG.stopBlocks[1].options.find(o => o.id === state.stops.assu)?.name || "Assú";
-      const stopUmarizal = TRIP_CONFIG.stopBlocks[2].options.find(o => o.id === state.stops.umarizal)?.name || "Umarizal";
-      const lunch = TRIP_CONFIG.restaurants.find(r => r.id === state.lunchId)?.name || "Mirante do Canto";
-      const dinner = TRIP_CONFIG.restaurants.find(r => r.id === state.dinnerId)?.name || "Abigail Bistrô";
-      const lodge = TRIP_CONFIG.lodgings.find(l => l.id === state.lodgingId)?.name || "Hospedagem a definir";
-
-      const afternoonText = state.afternoonMode === "aventura"
-        ? "Check-in + Trilha Casa de Pedra (12 km terra, ~2h30)"
-        : "Check-in + Centro Histórico (Igreja Matriz, Museu PAX) + descanso";
-
-      document.getElementById("timeline-day-badge").textContent = state.weekday + "-feira";
-
-      const day1 = [
-        { t: "04:00", title: "Saída de Extremoz (Tanques cheios)", desc: "Fazer 150 + DK 160 calibradas p/ garupa. Viseira cristal e corta-vento." },
-        { t: "06:00", title: `Parada 1: ${stopLajes} (Lajes)`, desc: "Café da manhã e alongamento (~30 min)." },
-        { t: "08:00", title: `Parada 2: ${stopAssu} (Assú)`, desc: "Reabastecimento principal na BR-304 (~20 min)." },
-        { t: "09:40", title: `Parada 3: ${stopUmarizal} (Umarizal)`, desc: "Completar tanque e hidratação antes da subida da serra." },
-        { t: "10:35", title: "Chegada em Martins + Point do Pórtico", desc: `Foto oficial do comboio e deixar bagagens em: ${lodge}.` },
-        { t: "11:30", title: `Almoço Panorâmico: ${lunch}`, desc: "Almoço com vista para o vale serrano." },
-        { t: "14:00", title: "Roteiro da Tarde", desc: afternoonText },
-        { t: "17:00", title: "Pôr do Sol na Serra", desc: "Mirante do Canto, Encanto da Serra ou Mirante dos Namorados." },
-        { t: "18:30", title: "⛽ ABASTECIMENTO OBRIGATÓRIO EM MARTINS", desc: "Encher os 2 tanques! Umarizal estará fechado às 04:00 na volta.", highlight: true },
-        { t: "19:30", title: `Jantar Especial: ${dinner}`, desc: "Fechar a noite na serra (confirmar reserva se Casa de Vô)." },
-        { t: "22:00", title: "Dormir cedo", desc: "Garantir ~5h30 de descanso antes da pilotagem de madrugada." }
-      ];
-
-      const day2 = [
-        { t: "04:00", title: `Saída de ${lodge}`, desc: "Descida da serra em freio motor (2ª/3ª marcha). Atenção a neblina e animais." },
-        { t: "06:30", title: `Parada em Assú (${stopAssu} — 24h)`, desc: "Café da manhã + reabastecimento garantido 24h." },
-        { t: "08:20", title: `Parada em Lajes (${stopLajes})`, desc: "Descanso rápido e água na BR-304." },
-        { t: "10:30", title: "Chegada em Extremoz", desc: "Fim da Operação Serra 04h — missão cumprida!" }
-      ];
-
-      const renderItems = (list) => list.map(item => `
-        <div class="flex gap-3 p-3 rounded-2xl border ${item.highlight ? 'border-red-500/50 bg-red-500/10' : 'border-sub bg-elev'}">
-          <div class="font-mono text-xs font-bold shrink-0 w-12 pt-0.5 ${item.highlight ? 'text-red-500' : 'text-amber-500'}">${item.t}</div>
-          <div>
-            <div class="font-semibold text-sm ${item.highlight ? 'text-red-500' : ''}">${item.title}</div>
-            <div class="text-xs text-sec mt-0.5">${item.desc}</div>
-          </div>
-        </div>
-      `).join("");
-
-      document.getElementById("timeline-day1").innerHTML = renderItems(day1);
-      document.getElementById("timeline-day2").innerHTML = renderItems(day2);
-    }
-
-    function calculateCosts() {
-      const km = TRIP_CONFIG.totalKmPerBike;
-      const litersFazer = km / state.fazerKmL;
-      const costFazer = litersFazer * state.gasPrice;
-      const litersDk = km / state.dkKmL;
-      const costDk = litersDk * state.gasPrice;
-
-      const totalFuel = costFazer + costDk;
-      const fuelPerPerson = totalFuel / 4;
-      const lodgePerPerson = state.lodgingPrice / 4;
-      const foodPerPerson = state.foodPerPerson;
-      const extrasPerPerson = state.extrasPerPerson;
-
-      const totalPerPerson = fuelPerPerson + lodgePerPerson + foodPerPerson + extrasPerPerson;
-      const totalGroup = totalPerPerson * 4;
-
-      return {
-        litersFazer, costFazer, litersDk, costDk,
-        fuelPerPerson, lodgePerPerson, foodPerPerson, extrasPerPerson,
-        totalPerPerson, totalGroup
-      };
-    }
-
-    function renderCalculator() {
-      document.getElementById("slider-gas").value = state.gasPrice;
-      document.getElementById("val-gas").textContent = fmtBRLDec(state.gasPrice) + "/L";
-
-      document.getElementById("slider-fazer").value = state.fazerKmL;
-      document.getElementById("val-fazer").textContent = state.fazerKmL + " km/L";
-
-      document.getElementById("slider-dk").value = state.dkKmL;
-      document.getElementById("val-dk").textContent = state.dkKmL + " km/L";
-
-      document.getElementById("input-food").value = state.foodPerPerson;
-      document.getElementById("input-extras").value = state.extrasPerPerson;
-
-      document.querySelectorAll(".food-preset-btn").forEach(btn => {
-        const active = Number(btn.dataset.food) === Number(state.foodPerPerson);
-        btn.className = `food-preset-btn py-2 px-2 rounded-xl text-xs font-semibold border transition cursor-pointer ${active ? 'bg-amber-500 text-slate-950 border-amber-500' : 'bg-elev border-sub text-sec hover:border-amber-500'}`;
-      });
-
-      const c = calculateCosts();
-      const lodgeObj = TRIP_CONFIG.lodgings.find(l => l.id === state.lodgingId);
-      const lodgeName = lodgeObj ? lodgeObj.name : "Pendente";
-
-      document.getElementById("out-per-person").textContent = fmtBRL(c.totalPerPerson);
-      document.getElementById("out-total-group").textContent = fmtBRL(c.totalGroup);
-      document.getElementById("out-fuel-fazer").textContent = `${c.litersFazer.toFixed(1)}L • ${fmtBRL(c.costFazer)} (${fmtBRL(c.costFazer/2)}/p)`;
-      document.getElementById("out-fuel-dk").textContent = `${c.litersDk.toFixed(1)}L • ${fmtBRL(c.costDk)} (${fmtBRL(c.costDk/2)}/p)`;
-      document.getElementById("out-lodge-name").textContent = lodgeName;
-      document.getElementById("out-lodge-pp").textContent = `${fmtBRL(state.lodgingPrice)} (${fmtBRL(c.lodgePerPerson)}/p)`;
-
-      // Sticky bottom bar
-      document.getElementById("sticky-pp").textContent = fmtBRL(c.totalPerPerson);
-      document.getElementById("sticky-lodge").textContent = `Hospedagem: ${lodgeName} (${fmtBRL(state.lodgingPrice)}/4p)`;
-
-      // Stacked Bar Chart
-      const parts = [
-        { label: "Alimentação", val: c.foodPerPerson, color: "#f59e0b" },
-        { label: "Hospedagem", val: c.lodgePerPerson, color: "#10b981" },
-        { label: "Combustível", val: c.fuelPerPerson, color: "#3b82f6" },
-        { label: "Extras", val: c.extrasPerPerson, color: "#94a3b8" }
-      ];
-      document.getElementById("cost-bar").innerHTML = parts.map(p => {
-        const pct = c.totalPerPerson > 0 ? (p.val / c.totalPerPerson) * 100 : 0;
-        return `<div style="width:${pct.toFixed(1)}%; background:${p.color};" title="${p.label}: ${fmtBRL(p.val)}"></div>`;
-      }).join("");
-
-      document.getElementById("cost-legend").innerHTML = parts.map(p => {
-        const pct = c.totalPerPerson > 0 ? Math.round((p.val / c.totalPerPerson) * 100) : 0;
-        return `<span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full inline-block" style="background:${p.color};"></span>${p.label} ${pct}%</span>`;
-      }).join("");
-    }
-
-    function renderWhatsApp() {
-      // Voter buttons
-      document.getElementById("voter-selector").innerHTML = TRIP_CONFIG.crew.map(name => {
-        const active = state.voter === name;
-        return `
-          <button type="button" onclick="selectVoter('${name}')"
-            class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-elev border-sub text-sec hover:border-emerald-500'}">
-            ${name}
-          </button>
-        `;
-      }).join("");
-
-      const c = calculateCosts();
-      const stopLajes = TRIP_CONFIG.stopBlocks[0].options.find(o => o.id === state.stops.lajes)?.name;
-      const stopAssu = TRIP_CONFIG.stopBlocks[1].options.find(o => o.id === state.stops.assu)?.name;
-      const stopUmarizal = TRIP_CONFIG.stopBlocks[2].options.find(o => o.id === state.stops.umarizal)?.name;
-      const lunch = TRIP_CONFIG.restaurants.find(r => r.id === state.lunchId)?.name;
-      const dinner = TRIP_CONFIG.restaurants.find(r => r.id === state.dinnerId)?.name;
-      const lodge = TRIP_CONFIG.lodgings.find(l => l.id === state.lodgingId)?.name;
-      const chosenAttrs = TRIP_CONFIG.attractions.filter(a => state.attractions.includes(a.id)).map(a => a.name).join(", ");
-
-      const msg =
-`🏍️ *${TRIP_CONFIG.title}* (Extremoz ➔ Martins)
-👤 *Sugestão de:* ${state.voter}
-📅 *Dia sugerido:* ${state.weekday}-feira (Saída 04h / Volta 04h)
-
-🏡 *Hospedagem favorita:* ${lodge} (${fmtBRL(state.lodgingPrice)} p/ 4p)
-🛣️ *Paradas BR-304:* ${stopLajes} ➔ ${stopAssu} ➔ ${stopUmarizal}
-⛰️ *Visitas (${state.afternoonMode === 'aventura' ? 'Modo Aventura' : 'Modo Leve'}):* ${chosenAttrs || 'A definir'}
-🍽️ *Almoço:* ${lunch} | *Jantar:* ${dinner}
-
-💸 *Estimativa de Rateio (Fazer 150 + DK 160):*
-• Combustível: ${fmtBRL(c.fuelPerPerson)}/pessoa (Gasolina ${fmtBRLDec(state.gasPrice)}/L)
-• Hospedagem: ${fmtBRL(c.lodgePerPerson)}/pessoa
-• Alimentação: ${fmtBRL(c.foodPerPerson)}/pessoa
-• Extras: ${fmtBRL(c.extrasPerPerson)}/pessoa
-✅ *TOTAL ESTIMADO: ${fmtBRL(c.totalPerPerson)} por pessoa* (${fmtBRL(c.totalGroup)} o grupo)`;
-
-      document.getElementById("whatsapp-preview").textContent = msg;
-      document.getElementById("btn-whatsapp-send").href = "https://wa.me/?text=" + encodeURIComponent(msg);
-      window._latestWhatsAppMsg = msg;
-    }
-
-    function selectVoter(name) {
-      state.voter = name;
-      saveState();
-      renderWhatsApp();
-    }
-
-    function renderChecklist() {
-      let total = 0;
-      let done = 0;
-      TRIP_CONFIG.checklist.forEach(g => g.items.forEach(i => {
-        total++;
-        if (state.checkedItems[i.id]) done++;
-      }));
-      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-      document.getElementById("checklist-progress-bar").style.width = pct + "%";
-      document.getElementById("checklist-progress-text").textContent = `${pct}% (${done}/${total})`;
-
-      document.getElementById("checklist-grid").innerHTML = TRIP_CONFIG.checklist.map(group => `
-        <div class="panel-card rounded-3xl p-5 space-y-3">
-          <h3 class="font-display font-bold text-sm sm:text-base border-b border-sub pb-2">${group.group}</h3>
-          <div class="space-y-2">
-            ${group.items.map(item => {
-              const checked = !!state.checkedItems[item.id];
-              return `
-                <label class="flex items-start gap-2.5 text-xs sm:text-sm cursor-pointer select-none p-1.5 rounded-xl hover:bg-elev transition">
-                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleCheck('${item.id}')"
-                         class="mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer shrink-0" />
-                  <span class="${checked ? 'line-through text-mut' : 'text-sec'}">${item.text}</span>
-                </label>
-              `;
-            }).join("")}
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function toggleCheck(id) {
-      state.checkedItems[id] = !state.checkedItems[id];
-      saveState();
-      renderChecklist();
-    }
-
-    /* =========================================================================
-       EVENT LISTENERS
-       ========================================================================= */
-    document.getElementById("btn-theme-toggle").addEventListener("click", () => {
-      state.theme = state.theme === "dark" ? "light" : "dark";
-      saveState();
-      applyTheme();
-    });
-
-    document.getElementById("btn-reset").addEventListener("click", () => {
-      state = getDefaultState();
-      saveState();
-      renderAll();
-      showToast("Escolhas resetadas para o padrão!");
-    });
-
-    document.getElementById("mode-leve").addEventListener("click", () => setAfternoonMode("leve"));
-    document.getElementById("mode-aventura").addEventListener("click", () => setAfternoonMode("aventura"));
-
-    document.querySelectorAll(".lodge-filter-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.lodgeFilter = btn.dataset.lodgeFilter;
-        saveState();
-        renderLodgings();
-      });
-    });
-
-    document.getElementById("input-custom-lodge-price").addEventListener("input", (e) => {
-      const val = Number(e.target.value);
-      if (val >= 0) {
-        state.lodgingPrice = val;
-        saveState();
-        renderCalculator();
-        renderWhatsApp();
-      }
-    });
-
-    // Elevation SVG waypoint clicks
-    document.querySelectorAll(".waypoint-group[data-block]").forEach(g => {
-      g.addEventListener("click", () => {
-        const block = g.dataset.block;
-        if (block === "none") return;
-        const el = document.getElementById("block-" + block);
-        if (el) {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-          el.classList.add("panel-card-selected");
-          setTimeout(() => el.classList.remove("panel-card-selected"), 1400);
-          document.getElementById("elevation-active-label").textContent = "Destacando: " + block.toUpperCase();
-        }
-      });
-    });
-
-    // Calculator inputs
-    document.getElementById("slider-gas").addEventListener("input", (e) => {
-      state.gasPrice = parseFloat(e.target.value);
-      saveState(); renderCalculator(); renderWhatsApp();
-    });
-    document.getElementById("slider-fazer").addEventListener("input", (e) => {
-      state.fazerKmL = parseInt(e.target.value, 10);
-      saveState(); renderCalculator(); renderWhatsApp();
-    });
-    document.getElementById("slider-dk").addEventListener("input", (e) => {
-      state.dkKmL = parseInt(e.target.value, 10);
-      saveState(); renderCalculator(); renderWhatsApp();
-    });
-    document.getElementById("preset-35").addEventListener("click", () => {
-      state.fazerKmL = 35; state.dkKmL = 35;
-      saveState(); renderCalculator(); renderWhatsApp();
-      showToast("Consumo ajustado para 35 km/L (otimista)");
-    });
-    document.getElementById("preset-30").addEventListener("click", () => {
-      state.fazerKmL = 30; state.dkKmL = 30;
-      saveState(); renderCalculator(); renderWhatsApp();
-      showToast("Consumo ajustado para 30 km/L (real c/ garupa e serra)");
-    });
-
-    document.querySelectorAll(".food-preset-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.foodPerPerson = Number(btn.dataset.food);
-        saveState(); renderCalculator(); renderWhatsApp();
-      });
-    });
-    document.getElementById("input-food").addEventListener("input", (e) => {
-      state.foodPerPerson = Math.max(0, Number(e.target.value) || 0);
-      saveState(); renderCalculator(); renderWhatsApp();
-    });
-    document.getElementById("input-extras").addEventListener("input", (e) => {
-      state.extrasPerPerson = Math.max(0, Number(e.target.value) || 0);
-      saveState(); renderCalculator(); renderWhatsApp();
-    });
-
-    // Copy summary (uses execCommand for iframe compatibility)
-    document.getElementById("btn-copy-summary").addEventListener("click", () => {
-      const text = window._latestWhatsAppMsg || "";
-      const ta = document.createElement("textarea");
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand("copy");
-        showToast("Resumo copiado! Só colar no grupo do WhatsApp.");
-      } catch (err) {
-        showToast("Não foi possível copiar automaticamente.");
-      }
-      document.body.removeChild(ta);
-    });
-
-    function renderAll() {
-      applyTheme();
-      renderHero();
-      renderStops();
-      renderAttractions();
-      renderRestaurants();
-      renderLodgings();
-      renderTimeline();
-      renderCalculator();
-      renderWhatsApp();
-      renderChecklist();
-    }
-
-    // Boot
-    renderAll();
-  </script>
+  <!-- Toast -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Dados centralizados + Lógica -->
+  <script src="data/tripConfig.js"></script>
+  <script src="assets/js/app.js"></script>
 </body>
 </html>
